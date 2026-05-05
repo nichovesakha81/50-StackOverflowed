@@ -186,14 +186,59 @@ Teknik mitigasi yang digunakan untuk serangan SQL Injection adalah dengan menghi
 
 ## Screenshot Aplikasi
 ![alt text](image/login.png)
+![alt text](image/profil.png)
+![alt text](image/manage.png)
 
 ## Hasil Test-Case
 
-1. Fitur Manage User Account dan Profil
-a. TC-SQLi-01
+1. TC-SQLi-01
 ![alt text](image/sqli-01-pma.png)
 
-Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasilan seluruh testcase pada unit test yang terdapat di file tests.py pada masing-masing fitur atau aplikasi. Contohnya, pengujian pada main/tests.py yang mencakup fitur manage account dan profil telah menunjukkan bahwa seluruh fungsi berjalan sesuai dengan yang diharapkan.
+2. TC-SQLi-02
+![alt text](image/sqli-02-pma.png)
+
+3. TC-SQLi-03
+![alt text](image/sqli-03-pma.png)
+
+4. TC-SQLi-04j
+
+5. TC-CI-01
+
+6. TC-CI-02
+![alt text](image/ci-02-pma.png)
+
+7. TC-CI-03
+![alt text](image/ci-03-pma.png)
+
+8. TC-CI-04j
+![alt text](image/ci-04-pma.png)
+
+9. TC-BA-01
+![alt text](image/ba-01-pma.png)
+
+10. TC-BA-02
+![alt text](image/ba-02-pma.png)
+
+11. TC-BA-03
+![alt text](image/ba-03-pma.png)
+
+12. TC-BA-04
+![alt text](image/ba-04-pma.png)
+
+13. TC-BA-05
+![alt text](image/ba-05-pma.png)
+
+14. TC-CSRF-01
+![alt text](image/csrf-01-pma.png)
+
+15. TC-CSRF-02
+![alt text](image/csrf-02-pma.png)
+
+16. TC-CSRF-03
+
+17. TC-CSRF-04j
+
+Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasilan testcase pada unit test yang terdapat di file tests.py pada masing-masing fitur atau aplikasi. Contohnya, pengujian pada main/tests.py yang mencakup fitur manage account dan profil telah menunjukkan bahwa seluruh fungsi berjalan sesuai dengan yang diharapkan.
 
 # Petunjuk Instalasi
 

@@ -20,6 +20,7 @@ class User(AbstractUser):
     manager = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='subordinates')
     salary = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
+    # membuat kode untuk masing-masing role
     def save(self, *args, **kwargs):
         if not self.employee_code:
             prefix_map = {

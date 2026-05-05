@@ -3,21 +3,25 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.core.cache import cache
-from django.core.exceptions import PermissionDenied
 from .models import User
 from django.db.models import Q
 
 def login_user(request):
+    # kalau user sudah login, lgsg ke profil
     if request.user.is_authenticated:
         return redirect('profil')
+    # jika login form dikirim
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
+        # jika input kosong
         if not username or not password:
             messages.error(request, "Username dan password wajib diisi.")
             return render(request, 'login.html')
+        # rate limit berdasarkan IP
         cache_key = f'login_attempts_{request.META.get("REMOTE_ADDR")}'
         attempts  = cache.get(cache_key, 0)
+        # maksimal coba 5 kali, lalu kena timeout 5 menit
         if attempts >= 5:
             messages.error(request, "Terlalu banyak percobaan gagal. Silakan coba lagi dalam 5 menit.")
             return render(request, 'login.html')
@@ -32,9 +36,11 @@ def login_user(request):
             messages.error(request, f"Username atau password salah. (Percobaan gagal: {attempts}/5)")
     return render(request, 'login.html')
 
-@login_required(login_url='/login/')
+# untuk membuka profil harus login
+@login_required(login_url='login')
 def profile_user(request):
     user = request.user
+    # jika user submit form (ganti password)
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'change_password':
@@ -50,7 +56,7 @@ def profile_user(request):
             else:
                 user.set_password(new_password) # biar di hash
                 user.save()
-                update_session_auth_hash(request, user) # agar sesi tidak mati
+                update_session_auth_hash(request, user) # biar sesi ga mati
                 messages.success(request, "Password berhasil diubah.")
                 return redirect('profil')
         else:
@@ -62,12 +68,14 @@ def logout_user(request):
     messages.success(request, "Anda telah berhasil logout.")
     return redirect('login')
 
+# helper
 def is_system_admin(user):
     return user.role == 'Admin'
 
-@login_required(login_url='/login/')
+@login_required(login_url='login')
 @user_passes_test(is_system_admin)
 def manage_account(request):
+    # post (buat akun baru)
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         email = request.POST.get('email', '').strip()
@@ -111,6 +119,7 @@ def manage_account(request):
             messages.success(request, "User berhasil dibuat.")
             return redirect('manage_account')
     
+    # nampilin semua data user berdasarkan query search
     users = User.objects.all()
     managers = User.objects.filter(role='Manager')
     q = request.GET.get('q', '').strip()

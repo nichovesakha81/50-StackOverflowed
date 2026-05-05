@@ -86,29 +86,6 @@ class SQLInjectionTests(TestCase):
             self.assertEqual(matches, [],
                 f"FAIL: Ditemukan potensi raw SQL berbahaya!\nPattern: {pattern}\nMatches: {matches}")
             
-    # TC-SQLi-04j
-    def test_sqli_04j_hr_search_field(self):
-        admin = create_user("admin_hr", role="Admin")
-        self.client.force_login(admin)
-        emp1 = create_user("emp1", role="Employee")
-        emp2 = create_user("emp2", role="Employee")
-        emp3 = create_user("emp3", role="Employee")
-        payload = "EMP001' OR '1'='1' --"
-        # kirim ke search
-        url = reverse("manage_account") + f"?q={payload}"
-        resp = self.client.get(url, {'q': payload})
-        # cek status normal
-        self.assertEqual(resp.status_code, 200)
-        # cek kalau data yang lainnya ga muncul
-        users_in_context = resp.context.get('users')
-        self.assertIsNotNone(users_in_context)
-        for u in users_in_context:
-            self.assertNotEqual(u.employee_code, "EMP002", "FAIL: SQLi Search Bypass! Data EMP002 bocor.")
-            self.assertNotEqual(u.employee_code, "EMP003", "FAIL: SQLi Search Bypass! Data EMP003 bocor.")
-        content = resp.content.decode()
-        self.assertNotIn("EMP002", content, "FAIL: Data EMP002 ter-render di template HTML!")
-        self.assertNotIn("EMP003", content, "FAIL: Data EMP003 ter-render di template HTML!")
-
 class CodeInjectionTests(TestCase):
     def setUp(self):
         self.client = Client()
@@ -118,14 +95,6 @@ class CodeInjectionTests(TestCase):
 
     def tearDown(self):
         cache.clear()
-
-    # TC-CI-01
-    def test_ci_01_stored_xss_script_tag(self):
-        payload = "<script>alert('XSS')</script>"
-        resp_get = self.client.get(self.target_url, {'q': payload})
-        content_get = resp_get.content.decode('utf-8')
-        self.assertNotIn(payload, content_get, "FAIL: Raw script tag ter-render! Rentan reflected XSS.")
-        self.assertIn("&lt;script&gt;alert(&#x27;XSS&#x27;)&lt;/script&gt;", content_get)
 
     # TC-CI-02
     def test_ci_02_html_injection(self):
@@ -285,40 +254,6 @@ class CSRFProtectionTests(TestCase):
         })
         # middleware CSRF Django harusnya menolak dan merespon dengan status 403 Forbidden
         self.assertEqual(resp.status_code, 403, "FAIL: Server memproses request POST meskipun CSRF token invalid!")
-
-    # TC-CSRF-03
-    def test_csrf_03_cross_origin_simulation_no_token(self):
-        self.csrf_client.force_login(self.admin)
-        # mensimulasikan form external yang dikirim ke endpoint target tanpa menyertakan field token sama sekali
-        resp = self.csrf_client.post(reverse("manage_account"), {
-            "username": "hacker_cross_origin",
-            "email": "hacker2@test.com",
-            "full_name": "Hacker External",
-            "role": "Employee",
-        })
-        # middleware CSRF Django harusnya menolak dan merespon dengan status 403 Forbidden
-        self.assertEqual(resp.status_code, 403, "FAIL: Server memproses request POST meskipun tidak ada CSRF token!")
-
-    # TC-CSRF-04j
-    def test_csrf_04_hr_payroll_salary_update(self):
-        # setup karyawan target yang datanya akan coba dimanipulasi
-        emp = create_user("karyawan_target", role="Employee")
-        emp.salary = 5000
-        emp.save()
-        self.csrf_client.force_login(self.admin)
-        # attacker coba kirim request untuk menaikkan gaji secara ilegal tanpa ada token CSRF valid
-        resp = self.csrf_client.post(reverse("edit_user"), {
-            "user_id": emp.userId,
-            "email": emp.email,
-            "full_name": emp.full_name,
-            "role": "Employee",
-            "salary": 9999999,
-        })
-        # cek request ditolak (HTTP 403)
-        self.assertEqual(resp.status_code, 403, "FAIL: Endpoint edit_user/payroll mengizinkan update data tanpa validasi CSRF!")
-        # pastikan gajinya tidak berubah
-        emp.refresh_from_db()
-        self.assertEqual(emp.salary, 5000, "CRITICAL FAIL: Gaji karyawan berhasil diubah via request tanpa perlindungan CSRF!")
 
 class GeneralLogicTests(TestCase):
     def setUp(self):

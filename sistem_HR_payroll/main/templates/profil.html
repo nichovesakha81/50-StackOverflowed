@@ -4,6 +4,7 @@
 {% include 'navbar.html'%}
 
 <div class="mx-auto pt-24 px-6 lg:px-8 pb-10 bg-main">
+    <!-- pesan kalau error atau success -->
     {% if messages %}
     <div class="mb-6">
         {% for message in messages %}
@@ -16,6 +17,7 @@
     </div>
     {% endif %}
 
+    <!-- Data informasi akun -->
     <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 mb-8">
         <h3 class="text-lg font-bold text-primary mb-6 border-b pb-2">
             Informasi Akun
@@ -67,6 +69,7 @@
         </div>
     </div>
 
+    <!-- Form untuk ubah password -->
     <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
         <h3 class="text-lg font-bold text-primary mb-4 border-b pb-2">
             Ubah Password
@@ -81,7 +84,7 @@
                     Password Lama
                 </label>
                 <input type="password" name="old_password" required
-                    class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-red-600">
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
             </div>
 
             <div class="mb-4">
@@ -89,7 +92,7 @@
                     Password Baru
                 </label>
                 <input type="password" name="new_password" required minlength="8"
-                    class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-red-600">
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
             </div>
 
             <div class="mb-6">
@@ -97,7 +100,7 @@
                     Konfirmasi Password
                 </label>
                 <input type="password" name="confirm_password" required minlength="8"
-                    class="w-full bg-gray-50 border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-red-600">
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
             </div>
 
             <button type="submit"
