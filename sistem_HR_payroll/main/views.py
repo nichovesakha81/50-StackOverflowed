@@ -34,7 +34,6 @@ def login_user(request):
 
 @login_required(login_url='/login/')
 def profile_user(request):
-    # mitigasi IDOR dengan menghindari mengambil user dari URL/input tapi dengan pakai request.user
     user = request.user
     if request.method == 'POST':
         action = request.POST.get('action')
