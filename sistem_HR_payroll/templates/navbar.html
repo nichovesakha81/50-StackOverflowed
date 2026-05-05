@@ -1,0 +1,110 @@
+<nav class="fixed top-0 left-0 w-full bg-primary text-white shadow-lg z-50">
+    <div class="max-w-full mx-auto px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+
+            <div class="flex items-center">
+                <h1 class="text-xl font-semibold">
+                    Sistem HR & Payroll
+                </h1>
+            </div>
+
+            <!-- Desktop Navigation -->
+            <div class="hidden lg:flex items-center space-x-12">
+                <a href="{% url 'profil' %}" class="font-medium hover:text-blue-200 transition">
+                    Profil
+                </a>
+                <a href="#" class="font-medium hover:text-blue-200 transition">
+                    Absensi
+                </a>
+                <a href="#" class="font-medium hover:text-blue-200 transition">
+                    Pengajuan Cuti
+                </a>
+                <a href="#" class="font-medium hover:text-blue-200 transition">
+                    Payroll
+                </a>
+                <a href="#" class="font-medium hover:text-blue-200 transition">
+                    Performance
+                </a>
+
+                {% if user.role == 'Admin' %}
+                <a href="{% url 'manage_account'%}" class="font-medium hover:text-blue-200 transition">
+                    Manage User
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Desktop User -->
+            <div class="hidden lg:flex items-center space-x-4">
+                <div class="text-right">
+                    <p class="text-sm font-medium">{{ user.full_name }}</p>
+                    <p class="text-xs text-blue-200">{{ user.role }}</p>
+                </div>
+
+                <a href="{% url 'logout' %}" class="text-red-400 hover:text-red-500 font-medium transition">
+                    Logout
+                </a>
+            </div>
+
+            <!-- Mobile Button -->
+            <div class="lg:hidden flex items-center">
+                <button class="mobile-menu-button p-2 hover:text-blue-200 transition">
+                    <div class="w-6 h-6 flex flex-col justify-center items-center">
+                        <span class="bg-current block h-0.5 w-6"></span>
+                        <span class="bg-current block h-0.5 w-6 my-1"></span>
+                        <span class="bg-current block h-0.5 w-6"></span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div class="mobile-menu hidden lg:hidden bg-primary">
+        <div class="px-6 pb-4">
+            <a href="{% url 'profil' %}" class="block py-2 font-medium hover:text-blue-200">
+                Profil
+            </a>
+            <a href="#" class="block py-2 font-medium hover:text-blue-200">
+                Absensi
+            </a>
+            <a href="#" class="block py-2 font-medium hover:text-blue-200">
+                Pengajuan Cuti
+            </a>
+            <a href="#" class="block py-2 font-medium hover:text-blue-200">
+                Payroll
+            </a>
+            <a href="#" class="block py-2 font-medium hover:text-blue-200">
+                Performance
+            </a>
+
+            {% if user.role == 'Admin' %}
+            <a href="{% url 'manage_account'%}" class="block py-2 font-medium hover:text-blue-200">
+                Manage User
+            </a>
+            {% endif %}
+
+            <div class="border-t border-gray-400 my-3"></div>
+
+            <!-- User Info -->
+            <div class="pt-2">
+                <p class="font-medium">{{ user.full_name }}</p>
+                <p class="text-sm text-blue-200">{{ user.role }}</p>
+
+                <a href="{% url 'logout' %}" class="block mt-3 text-red-400 hover:text-red-300 font-medium">
+                    Logout
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Script -->
+    <script>
+        const btn = document.querySelector(".mobile-menu-button");
+        const menu = document.querySelector(".mobile-menu");
+
+        btn.addEventListener("click", () => {
+            menu.classList.toggle("hidden");
+        });
+    </script>
+</nav>

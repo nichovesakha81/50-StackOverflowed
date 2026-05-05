@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% include 'navbar.html' %}
+<div class="mx-auto pt-24 px-6 lg:px-8 pb-10 bg-main">
+    <div class="grid gap-8">
+        {% if messages %}
+        <div>
+            {% for message in messages %}
+            <div class="p-4 text-sm font-medium rounded-lg shadow-sm 
+                    {% if message.tags == 'error' %} bg-red-50 text-red-700 border-l-4 border-red-500
+                    {% else %} bg-green-50 text-green-700 border-l-4 border-green-500 {% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <!-- Tambah User  -->
+        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
+            <h3 class="text-lg font-bold text-primary mb-4 border-b pb-2">Tambah Akun Baru</h3>
+
+            <form method="POST" action="">
+                <!-- mitigasi CSRF -->
+                {% csrf_token %}
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                        <input type="text" name="full_name" required
+                            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                        <input type="text" name="username" required pattern="[a-zA-Z0-9_]+"
+                            title="Hanya huruf, angka, dan underscore"
+                            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                        <select name="role" required
+                            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary bg-white">
+                            <option value="Employee">Employee</option>
+                            <option value="Manager">Manager</option>
+                            <option value="HR">HR Officer</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Admin">System Admin</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Salary</label>
+                        <input type="number" name="salary" min="0" title="Hanya angka"
+                            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <input type="email" name="email" required
+                            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Manager</label>
+                        <select name="manager"
+                            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary bg-white">
+                            <option value="">Tidak ada</option>
+                            {% for m in managers %}
+                            <option value="{{ m.userId }}">
+                                {{ m.full_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                    <textarea type="textarea" name="address" rows="2"
+                        class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+                </div>
+
+
+                <button type="submit"
+                    class="w-full bg-primary hover:bg-primary-hover text-white font-bold py-2 px-4 rounded transition duration-200">
+                    Buat Akun
+                </button>
+            </form>
+        </div>
+
+        <!-- Tabel Daftar User -->
+        <div class="bg-white lg:bg-white p-6 rounded-xl shadow-md border border-gray-100">
+            <h3 class="text-lg font-bold text-primary mb-4 border-b pb-2">Daftar Akun Terdaftar</h3>
+            <form method="GET" class="mb-4 flex items-center gap-2">
+                <div class="relative w-full md:w-80">
+                    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Cari nama, email, kode..."
+                        class="w-full border border-gray-300 rounded px-3 py-2 pr-10
+                   focus:outline-none focus:ring-2 focus:ring-primary">
+                    <button type="submit"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z" />
+                        </svg>
+                    </button>
+                </div>
+            </form>
+            {% if users %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-main text-primary text-sm uppercase">
+                            <th class="p-3 border-b border-gray-200">Kode</th>
+                            <th class="p-3 border-b border-gray-200">User Info</th>
+                            <th class="p-3 border-b border-gray-200">Role</th>
+                            <th class="p-3 border-b border-gray-200">Address</th>
+                            <th class="p-3 border-b border-gray-200">Salary</th>
+                            <th class="p-3 border-b border-gray-200">Manager</th>
+                            <th class="p-3 border-b border-gray-200">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- mitigasi XSS dengan otomatis melakukan HTML Escaping pada semua variabel kurung kurawal ganda -->
+                        {% for u in users %}
+                        <tr class="user-row border-b border-gray-100 hover:bg-gray-50 transition">
+                            <td class="p-3">
+                                <p class="text-sm text-gray-600">{{ u.employee_code }}</p>
+                            </td>
+                            <td class="p-3">
+                                <p class="font-bold text-slate-800">{{ u.full_name|default:u.username }}</p>
+                                <p class="text-xs text-gray-500">{{ u.email }}</p>
+                            </td>
+                            <td class="p-3">
+                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full">
+                                    {{ u.role }}</span>
+                            </td>
+                            <td class="p-3">
+                                <p class="text-sm text-gray-600">{{ u.address|default:"-" }}</p>
+                            </td>
+                            <td class="p-3">
+                                <p class="text-sm text-gray-600">Rp {{ u.salary|floatformat:0 }}</p>
+                            </td>
+                            <td class="p-3">
+                                <p class="text-sm text-gray-600">{{ u.manager.full_name|default:"-" }}</p>
+                            </td>
+                            <td class="p-3 flex items-center gap-3">
+                                <button onclick="openEdit(
+                                    '{{ u.userId }}',
+                                    '{{ u.full_name|escapejs }}',
+                                    '{{ u.email|escapejs }}',
+                                    '{{ u.role }}',
+                                    '{{ u.salary }}',
+                                    '{{ u.address|escapejs }}',
+                                    '{{ u.manager.userId }}'
+                                )" class="text-primary hover:text-primary-hover transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M11 5h2M12 3v2m6.586 2.414a2 2 0 010 2.828l-8.586 8.586L7 19l.172-2.172 8.586-8.586a2 2 0 012.828 0z" />
+                                    </svg></button>
+                                <button onclick="openDelete('{{ u.userId }}')"
+                                    class="text-red-500 hover:text-red-700 transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M6 7h12M9 7V4h6v3m-8 0l1 13h6l1-13" />
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="py-4 text-center flex flex-col items-center justify-center">
+                <p class="text-gray-500 font-medium">Tidak ada data pengguna yang sesuai.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal atau pop up edit -->
+<div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 w-full max-w-2xl">
+        <h3 class="text-lg font-bold mb-4">Edit User</h3>
+        <form method="POST" action="{% url 'edit_user' %}">
+            {% csrf_token %}
+            <input type="hidden" name="user_id" id="edit_user_id">
+
+            <div class="mb-4">
+                <label>Nama Lengkap</label>
+                <input type="text" name="full_name" id="edit_full_name"
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+            <div class="mb-4">
+                <label>Email</label>
+                <input type="email" name="email" id="edit_email"
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label>Role</label>
+                    <select name="role" id="edit_role"
+                        class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="Employee">Employee</option>
+                        <option value="Manager">Manager</option>
+                        <option value="HR">HR</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Salary</label>
+                    <input type="number" name="salary" id="edit_salary"
+                        class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+            </div>
+            <div class="mb-4">
+                <label>Alamat</label>
+                <textarea name="address" id="edit_address"
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+            </div>
+            <div class="mb-4">
+                <label>Manager</label>
+                <select name="manager" id="edit_manager"
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                    <option value="">-- Tidak ada --</option>
+                    {% for m in managers %}
+                    <option value="{{ m.userId }}">{{ m.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex w-full gap-2">
+                <button type="button" onclick="closeEdit()" class="flex-[2] px-4 py-2 border rounded">
+                    Batal
+                </button>
+                <button type="submit" class="flex-[3] bg-primary text-white px-4 py-2 rounded">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal atau pop up delete -->
+<div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-xl w-full max-w-sm text-center">
+        <h2 class="text-lg font-bold mb-1">Yakin ingin menghapus user?</h2>
+        <p class="text-sm text-gray-600 font-sm mb-4">Tindakan ini tidak dapat dibatalkan!</p>
+        <form method="POST" action="{% url 'delete_user' %}">
+            {% csrf_token %}
+            <input type="hidden" name="user_id" id="delete_user_id">
+            <div class="flex w-full gap-3">
+                <button type="button" onclick="closeDelete()" class="flex-[2] px-4 py-1 border rounded">
+                    Batal
+                </button>
+                <button type="submit" class="flex-[3] px-4 py-1 bg-red-600 text-white rounded">
+                    Hapus
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openEdit(id, name, email, role, salary, address, manager) {
+        document.getElementById('edit_user_id').value = id
+        document.getElementById('edit_full_name').value = name
+        document.getElementById('edit_email').value = email
+        document.getElementById('edit_role').value = role
+        document.getElementById('edit_salary').value = salary || 0
+        document.getElementById('edit_address').value = address || ''
+
+        let managerSelect = document.getElementById('edit_manager')
+        managerSelect.value = manager || ""
+
+        document.getElementById('editModal').classList.remove('hidden')
+    }
+
+    function closeEdit() {
+        document.getElementById('editModal').classList.add('hidden')
+    }
+
+    function openDelete(id) {
+        document.getElementById('delete_user_id').value = id
+        document.getElementById('deleteModal').classList.remove('hidden')
+    }
+
+    function closeDelete() {
+        document.getElementById('deleteModal').classList.add('hidden')
+    }
+</script>
+
+{% endblock %}

@@ -1,0 +1,27 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {% block meta %} {% endblock meta %}
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary: #09446b;
+            --primary-hover: #093C5D;
+            --bg-main: #f2f8fc;
+        }
+        .bg-primary { background-color: var(--primary); }
+        .hover-bg-primary:hover { background-color: var(--primary-hover); }
+        .bg-main { background-color: var(--bg-main); }
+        .text-primary { color: var(--primary); }
+    </style>
+</head>
+
+<body>
+    {% block content %} {% endblock content %}
+</body>
+
+</html>
