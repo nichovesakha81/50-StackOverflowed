@@ -15,7 +15,8 @@ Aplikasi HR & Payroll ini adalah suatu aplikasi yang dibuat untuk membantu perus
 4. Performance Evaluation
    
 5. Leave (Manajemen Cuti)
-   
+
+    Fitur inti untuk pengelolaan pengajuan cuti karyawan, yaitu membuat pengajuan cuti baru (create), melihat riwayat pengajuan cuti (read), melakukan approval atau rejection terhadap pengajuan yang masih berstatus pending (update), serta menghapus pengajuan yang belum diproses (delete). Fitur ini dibatasi berdasarkan peran pengguna agar hanya pihak yang berwenang yang dapat melakukan aksi tertentu. Employee hanya dapat mengajukan cuti dan melihat riwayat cuti miliknya sendiri, Manager dapat melihat serta memproses pengajuan cuti bawahan dalam timnya, sedangkan HR dapat melihat seluruh pengajuan cuti dan memiliki hak untuk melakukan review maupun penghapusan pengajuan yang masih pending. Setiap pengajuan cuti juga dilengkapi validasi tanggal, sanitasi input alasan cuti, dan proteksi CSRF agar proses pengajuan tetap aman, terstruktur, dan sesuai dengan alur kerja perusahaan.
 
 Stack teknologi yang digunakan dalam aplikasi ini menggunakan backend berbasis Python dengan framework Django. Framework Django dipilih karena sifatnya yang robust, mudah digunakan, serta penggunaan arsitektur Model-View-Template yang dapat membuat pengembangan aplikasi menjadi lebih efisien. Dari sisi keamanan, sistem memanfaatkan berbagai fitur bawaan Django, seperti perlindungan otomatis terhadap SQL Injection melalui penggunaan Object-Relational Mapping (ORM), penerapan algoritma kriptografi seperti PBKDF2 untuk memastikan password pengguna tersimpan dalam bentuk hash dan bukan plaintext, serta mekanisme proteksi terhadap serangan Cross-Site Request Forgery (CSRF) melalui penggunaan token pada setiap form. Untuk frontend, digunakan HTML5 dan CSS3 dengan framework Tailwind CSS untuk menghasilkan tampilan antarmuka yang modern, responsif, dan rapi. Pada bagian front end, juga digunakan integrasi JavaScript untuk fitur interaktif seperti modal agar sistem dapat berfungsi dengan optimal. Selain itu, sistem menggunakan database relasional (RDBMS) yang dikelola melalui Django ORM sehingga memudahkan proses pengelolaan data serta migrasi struktur tabel yang berkaitan.
 
@@ -69,6 +70,41 @@ Sesudah
 
 Teknik mitigasi yang digunakan untuk mencegah serangan Code Injection (CWE-94) adalah dengan memastikan bahwa seluruh input pengguna tidak langsung dirender sebagai HTML atau kode yang dapat dieksekusi oleh browser. Pada implementasi vulnerable (sebelum), input pengguna ditampilkan menggunakan `|safe` yang memaksa browser mengeksekusi tag berbahaya atau dimasukkan secara mentah ke dalam fungsi JavaScript yang memungkinkan penyerang menyisipkan skrip untuk dijalankan di sisi client. Untuk mengatasi celah yang memicu Cross-Site Scripting (CWE-79) ini, sistem menggunakan mekanisme auto-escaping bawaan Django, di mana semua variabel yang ditampilkan dengan {{ }} secara otomatis diubah menjadi bentuk teks biasa (misalnya < menjadi `&lt;`). Selain itu, ketika data dimasukkan ke dalam JavaScript, digunakan filter `|escapejs` agar karakter khusus tidak dapat memecah struktur script. Dengan pendekatan ini, meskipun pengguna memasukkan input berbahaya seperti `<script>` atau `<iframe>`, konten tersebut hanya akan ditampilkan sebagai teks dan tidak akan dieksekusi oleh browser sehingga risiko XSS(CWE-79) dan Code Injection (CWE-94) dapat diminimalkan.
 
+5. Fitur Leave (Manajemen Cuti)
+
+Kerentanan yang relevan adalah CWE-79 (Cross-Site Scripting) dan CWE-94 (Code Injection). Pada fitur cuti, input yang paling berisiko adalah reason karena nilai tersebut akan ditampilkan kembali di halaman riwayat dan review.
+
+Sebelum
+```
+reason = request.POST.get('reason', '')
+LeaveRequest.objects.create(
+    employee=request.user,
+    start_date=start_date,
+    end_date=end_date,
+    reason=reason,
+)
+```
+
+Sesudah
+```
+reason = _sanitize_reason(request.POST.get('reason', ''))
+
+LeaveRequest.objects.create(
+    employee=request.user,
+    start_date=start_date,
+    end_date=end_date,
+    reason=reason,
+)
+
+def _attach_safe_reason(items):
+    for item in items:
+        item.safe_reason = escape(item.reason)
+    return items
+```
+
+Teknik mitigasi yang digunakan pada fitur Leave untuk mencegah Code Injection dan XSS (CWE-79 serta CWE-94) adalah dengan melakukan sanitasi input di sisi server sebelum data disimpan ke database, lalu melakukan escaping kembali ketika data ditampilkan di halaman riwayat atau review. Fungsi `_sanitize_reason()` menghapus null byte dan spasi berlebih sehingga input tidak bisa disisipkan dengan karakter tersembunyi yang berbahaya, sedangkan `_attach_safe_reason()` memastikan seluruh isi `reason` yang dipakai di template sudah di-escape menggunakan `escape()`. Dengan alur ini, walaupun pengguna memasukkan payload seperti `<script>alert('XSS')</script>` atau elemen HTML lain, nilai tersebut hanya diperlakukan sebagai teks biasa dan tidak akan dijalankan oleh browser saat halaman dibuka.
+
+
 ### Broken Authentication
 
 Serangan ini terjadi ketika aplikasi tidak menangani proses autentikasi dan penyimpanan kata sandi dengan baik. Misalnya, jika password disimpan dalam bentuk teks asli (plaintext) atau menggunakan algoritma hashing yang sudah lemah dan mudah dipecahkan seperti MD5 atau SHA1. Dalam kondisi seperti ini, jika database berhasil diakses oleh pihak yang tidak berwenang, seluruh akun pengguna bisa langsung diambil alih tanpa perlu adanya suatu usaha tambahan. Selain itu, masalah juga bisa muncul jika sistem autentikasi memiliki celah, seperti mekanisme login yang bisa dibypass atau pengelolaan session yang tidak aman sehingga pengguna lain bisa mengakses akun tanpa izin. Kerentanan ini berkaitan dengan beberapa kategori dalam CWE, yaitu  CWE-256 (Plaintext Storage of Password), yaitu kondisi ketika password disimpan dalam bentuk teks asli tanpa perlindungan sehingga sangat mudah disalahgunakan jika database bocor, CWE-916 (Use of Password Hash With Insufficient Computational Effort) yang menunjukkan penggunaan algoritma hashing yang lemah atau terlalu cepat sehingga mudah dipecahkan oleh penyerang, CWE-307 (Improper Restriction of Excessive Authentication Attempts) yaitu ketika sistem tidak membatasi jumlah percobaan login sehingga memungkinkan terjadinya brute force attack, CWE-613 (Insufficient Session Expiration) yang terjadi ketika session pengguna tidak dikelola dengan baik, misalnya tidak diakhiri setelah logout atau dibiarkan aktif terlalu lama sehingga berisiko disalahgunakan oleh pihak lain. Selain itu, juga terdapat CWE-306 (Missing Authentication for Critical Function) yang menggambarkan kondisi di mana fitur penting dalam sistem dapat diakses tanpa proses autentikasi yang memadai dan CWE-204 (Observable Response Discrepancy) yang terjadi ketika aplikasi memberikan respon yang berbeda untuk kondisi login yang berbeda, misalnya "username tidak ditemukan" dan "password salah" sehingga penyerang dapat menebak akun yang valid melalui teknik user enumeration.
@@ -117,6 +153,41 @@ def profile_user(request):
 
 Teknik mitigasi yang digunakan untuk menangani Broken Authentication mencakup beberapa lapis keamanan. Pertama, untuk mencegah brute-force attack (CWE-307), sistem mencatat alamat IP pengguna dan membatasi percobaan login maksimal sebanyak lima kali menggunakan sistem cache. Jika melebihi batas, akun atau IP akan dikunci sementara selama lima menit. Kedua, sistem tidak menyimpan kata sandi dalam bentuk teks asli, melainkan memanfaatkan fungsi set_password() bawaan Django yang secara otomatis melakukan hashing menggunakan algoritma kuat, seperti PBKDF2 yang ditambahkan dengan salt acak untuk menghindari eksploitasi data (CWE-256, CWE-916). Ketiga, untuk melindungi akses ke halaman sensitif (CWE-306), setiap rute dilindungi dengan decorator @login_required yang memaksa pengguna yang belum terautentikasi untuk kembali ke halaman login. Terakhir, untuk menjaga integritas sesi (CWE-613), saat kata sandi diubah, fungsi `update_session_auth_hash()` dipanggil untuk memastikan sesi pengguna saat ini tetap valid tanpa merusak token autentikasi.
 
+5. Fitur Leave (Manajemen Cuti)
+
+Kerentanan yang relevan adalah CWE-306 (Missing Authentication for Critical Function) dan CWE-285/CWE-862 (Improper Authorization). Pada fitur cuti, aksi review dan hapus hanya boleh dilakukan oleh user yang memang berwenang.
+
+Sebelum
+```
+def update_leave_status(request, leave_id, action):
+    leave_request = LeaveRequest.objects.get(id=leave_id)
+    leave_request.status = action
+    leave_request.save()
+
+def delete_leave_request(request, leave_id):
+    leave_request = LeaveRequest.objects.get(id=leave_id)
+    leave_request.delete()
+```
+
+Sesudah
+```
+@login_required(login_url='login')
+def update_leave_status(request, leave_id, action):
+    if request.method != 'POST':
+        messages.error(request, 'Metode tidak diizinkan.')
+        return redirect('pengajuan_cuti')
+
+    if not (_is_hr(request.user) or (_is_manager(request.user) and leave_request.employee.manager == request.user)):
+        messages.error(request, 'Anda tidak berhak mereview pengajuan ini.')
+        return redirect('pengajuan_cuti')
+
+    if leave_request.status != 'Pending':
+        messages.error(request, 'Pengajuan ini sudah diproses sebelumnya.')
+        return redirect('pengajuan_cuti')
+```
+
+Teknik mitigasi yang digunakan untuk mengatasi Broken Authentication dan Improper Authorization pada fitur Leave (CWE-306, CWE-285, dan CWE-862) adalah dengan menutup seluruh endpoint perubahan status menggunakan `@login_required`, lalu menambahkan pengecekan role dan kepemilikan data sebelum aksi approve atau reject dijalankan. Artinya, meskipun seseorang mengetahui URL review, ia tetap tidak bisa mengubah status jika bukan HR atau Manager yang memang bertanggung jawab atas karyawan tersebut. Selain itu, sistem juga hanya mengizinkan pengubahan data ketika status pengajuan masih `Pending`, sehingga data yang sudah diproses tidak bisa dipaksa berubah lagi. Kombinasi pembatasan method, role check, ownership check, dan status check ini membuat aksi review hanya bisa dilakukan oleh pihak yang sah dan sesuai alur bisnis yang ditentukan.
+
 ### CSRF (Cross-Site Request Forgery)
 
 Serangan ini terjadi ketika aplikasi tidak bisa membedakan apakah sebuah permintaan benar-benar dikirim oleh pengguna atau dipaksa untuk dikirimkan oleh pihak lain yang bukan pengguna aslinya. Dalam kondisi ini, penyerang bisa memanfaatkan sesi pengguna yang masih aktif atau kondisi pengguna yang sudah login untuk mengirimkan permintaan berbahaya ke server, misalnya mengubah data atau melakukan aksi tertentu tanpa sepengetahuan pengguna. Kerentanan ini termasuk dalam CWE-352, yaitu serangan yang mengeksploitasi kepercayaan aplikasi terhadap sesi pengguna tanpa memastikan keaslian permintaan tersebut.
@@ -151,6 +222,33 @@ Sesudah
 
 Teknik mitigasi yang diterapkan untuk mengatasi serangan CSRF adalah dengan menggunakan Synchronizer Token Pattern. Setiap elemen `<form>` dengan metode POST diwajibkan untuk menggunakan tag {% csrf_token %} yang disediakan oleh Django. Tag ini berfungsi untuk menyisipkan input field tersembunyi yang berisi token kriptografis acak yang unik dan terikat secara spesifik dengan sesi pengguna yang sedang aktif. Ketika formulir disubmit, middleware server akan mencocokkan token yang dikirim dari klien dengan token yang tersimpan di sesi server. Apabila token tersebut tidak cocok, tidak valid, atau tidak ada sama sekali, seperti pada kasus ketika penyerang mencoba mengirimkan request dari situs eksternal, maka server akan langsung menolak permintaan tersebut sehingga operasi yang merugikan tidak dapat dieksekusi.
 
+5. Fitur Leave (Manajemen Cuti)
+
+Kerentanan yang relevan adalah CWE-352 (Cross-Site Request Forgery). Semua aksi yang mengubah data pada fitur cuti dilakukan melalui POST dan wajib membawa token CSRF.
+
+Sebelum
+```
+<form method="POST" action="{% url 'delete_leave' leave.id %}">
+    <button type="submit">Hapus</button>
+</form>
+```
+
+Sesudah
+```
+<form method="POST" id="leaveForm">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="submit_leave">
+    <button type="submit">Kirim Pengajuan</button>
+</form>
+
+<form id="deleteModalForm" method="POST" action="">
+    {% csrf_token %}
+    <button type="submit">Hapus</button>
+</form>
+```
+
+Teknik mitigasi yang digunakan untuk mencegah CSRF (CWE-352) pada fitur Leave adalah dengan mewajibkan token CSRF di setiap form yang mengubah data, baik pada form pengajuan cuti maupun form hapus yang muncul di modal konfirmasi. Token ini dibuat dan diverifikasi otomatis oleh Django sehingga setiap request POST harus membawa token yang cocok dengan sesi pengguna aktif. Jika request dikirim dari halaman eksternal, token tidak ada, atau token sengaja dipalsukan, middleware Django akan langsung menolak permintaan tersebut sebelum aksi create, delete, atau review dijalankan. Dengan cara ini, permintaan berbahaya yang memanfaatkan sesi login user tidak dapat mengeksekusi perubahan data pada pengajuan cuti.
+
 ### SQL/Database Injection
 
 Serangan ini terjadi ketika aplikasi langsung memasukkan input dari pengguna ke dalam query database tanpa adanya pengecekan yang memadai. Biasanya hal ini terjadi karena query dibuat dengan cara menggabungkan string secara langsung atau menggunakan teknik string concatenation. Penyerang bisa saja memanfaatkan celah ini dengan memasukkan karakter atau potongan query tertentu, misalnya ' untuk mengubah maksud dari query tersebut. Akibatnya, query yang seharusnya hanya mengambil data tertentu bisa berubah menjadi mengambil semua data, melewati proses login, atau bahkan mengakses informasi sensitif dari tabel lain. Kondisi seperti ini dikenal sebagai SQL Injection (CWE-89) yaitu ketika input dari pengguna tidak ditangani dengan aman sehingga dapat memengaruhi cara query database dijalankan.
@@ -184,10 +282,34 @@ users = users.filter(Q(full_name__icontains=q) |
 
 Teknik mitigasi yang digunakan untuk serangan SQL Injection adalah dengan menghindari eksekusi perintah SQL secara mentah atau raw SQL strings yang digabungkan dengan input pengguna. Sebagai gantinya, sistem sepenuhnya menggunakan Django Object-Relational Mapping (ORM) untuk berkomunikasi dengan database. Saat melakukan pencarian menggunakan metode `.filter()` yang dikombinasikan dengan objek Q untuk kondisi OR, Django di belakang layar akan secara otomatis mengonversi operasi ini menjadi parameterized queries atau prepared statements. Dengan mekanisme ini, input apapun yang dimasukkan pengguna, termasuk karakter ' atau sintaks operasi SQL berbahaya akan diperlakukan secara ketat sebagai nilai data biasa atau literal data, bukan sebagai instruksi eksekusi sehingga memastikan logika perintah SQL tetap utuh dan aman.
 
+5. Fitur Leave (Manajemen Cuti)
+
+Kerentanan yang relevan adalah CWE-89 (SQL Injection). Pada fitur cuti, seluruh akses data dibuat lewat Django ORM, bukan raw SQL string.
+
+Sebelum
+```
+query = f"SELECT * FROM leave_request WHERE employee_id = {request.user.id}"
+```
+
+Sesudah
+```
+personal_requests = list(_base_leave_queryset().filter(employee=request.user))
+team_requests = list(_base_leave_queryset().filter(employee__manager=request.user)) if _is_manager(request.user) else []
+pending_requests = list(_base_leave_queryset().filter(status='Pending'))
+```
+
+Teknik mitigasi yang digunakan untuk mencegah SQL Injection (CWE-89) pada fitur Leave adalah dengan menggunakan Django ORM untuk seluruh akses data, bukan raw SQL string yang digabung secara manual. Query seperti `.filter(employee=request.user)` dan `.filter(status='Pending')` diterjemahkan oleh Django menjadi parameterized query di level database, sehingga nilai dari user tidak pernah diperlakukan sebagai bagian dari sintaks SQL. Selain itu, penggunaan `_base_leave_queryset()` dengan `select_related('employee', 'reviewed_by')` membantu mengambil relasi data secara efisien tanpa membuka celah penyusunan query mentah. Dengan pendekatan ini, data pengajuan cuti tetap aman, query tetap terstruktur, dan input pengguna tidak bisa mengubah logika perintah database.
+
 ## Screenshot Aplikasi
 ![alt text](image/login.png)
 ![alt text](image/profil.png)
 ![alt text](image/manage.png)
+
+![alt text](image/pengajuan_cuti-form.png)
+![alt text](image/pengajuan_cuti-riwayat_pribadi.png)
+![alt text](image/pengajuan_cuti-riwayat_tim.png)
+![alt text](image/pengajuan_cuti-riwayat_semua.png)
+![alt text](image/pengajuan_cuti-approve_reject.png)
 
 ## Hasil Test-Case
 
@@ -203,6 +325,7 @@ Teknik mitigasi yang digunakan untuk serangan SQL Injection adalah dengan menghi
 4. TC-SQLi-04j
 
 5. TC-CI-01
+![alt text](image/ci-01-cuti.png)
 
 6. TC-CI-02
 ![alt text](image/ci-02-pma.png)
