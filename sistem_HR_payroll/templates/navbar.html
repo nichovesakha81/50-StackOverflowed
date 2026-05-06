@@ -16,7 +16,7 @@
                 <a href="#" class="font-medium hover:text-blue-200 transition">
                     Absensi
                 </a>
-                <a href="#" class="font-medium hover:text-blue-200 transition">
+                <a href="{% url 'pengajuan_cuti' %}" class="font-medium hover:text-blue-200 transition">
                     Pengajuan Cuti
                 </a>
                 {% if user.role == 'HR' %}
@@ -72,7 +72,7 @@
             <a href="#" class="block py-2 font-medium hover:text-blue-200">
                 Absensi
             </a>
-            <a href="#" class="block py-2 font-medium hover:text-blue-200">
+            <a href="{% url 'pengajuan_cuti' %}" class="block py-2 font-medium hover:text-blue-200">
                 Pengajuan Cuti
             </a>
             {% if user.role == 'HR' %}
