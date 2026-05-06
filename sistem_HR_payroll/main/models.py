@@ -1,4 +1,6 @@
 import uuid
+import hashlib
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 
@@ -45,3 +47,51 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.full_name or self.username
+
+class AuditLog(models.Model):
+    logId = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    timestamp = models.DateTimeField(auto_now_add=True)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    action = models.CharField(max_length=255)
+    log_hash = models.CharField(max_length=256, blank=True)
+
+    def save(self, *args, **kwargs):
+        # Hash otomatis utk cegah tampering (CWE-89/CWE-345)
+        data_string = f"{self.user_id}-{self.action}-{self.timestamp}"
+        self.log_hash = hashlib.sha256(data_string.encode()).hexdigest()
+        super().save(*args, **kwargs)
+
+class Payroll(models.Model):
+    STATUS_CHOICES = [
+        ('Draft', 'Draft'),
+        ('Approved', 'Approved'),
+        ('Paid', 'Paid'),
+    ]
+    payrollId = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(User, on_delete=models.CASCADE, related_name='payrolls')
+    period = models.CharField(max_length=20) # Cth: "Mei 2026"
+    
+    basicSalary = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    allowance = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    deduction = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    totalSalary = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Draft')
+    signature = models.CharField(max_length=256, blank=True, null=True)
+
+    # Relasi utk melacak siapa yg buat dan siapa yg setuju
+    generatedBy = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='generated_payrolls')
+    approvedBy = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='approved_payrolls')
+
+    def clean(self):
+        # 1. Make sure total gaji logis (tidak minus)
+        if self.totalSalary < 0:
+            raise ValidationError("Total gaji tidak boleh negatif.")
+        
+        # 2. Segregation of Duties 
+        if self.approvedBy and self.generatedBy == self.approvedBy:
+            raise ValidationError("Pelanggaran Keamanan: Pembuat draf dan penyetuju tidak boleh orang yang sama!")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)

@@ -8,4 +8,9 @@ urlpatterns = [
     path('profil/', views.profile_user, name='profil'),
     path('edit-user/', views.edit_user, name='edit_user'),
     path('delete-user/', views.delete_user, name='delete_user'),
+    path('payroll/generate/', views.generate_payroll, name='generate_payroll'),
+    path('payroll/approval/', views.list_draft_payroll, name='list_draft_payroll'),
+    path('payroll/approve/<uuid:payroll_id>/', views.approve_payroll, name='approve_payroll'),
+    path('payroll/payslip/<uuid:payroll_id>/', views.view_payslip, name='view_payslip'),
+    path('payroll/my-payrolls/', views.my_payrolls, name='my_payrolls'),
 ]

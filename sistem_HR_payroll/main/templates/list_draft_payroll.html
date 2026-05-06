@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include 'navbar.html' %}
+
+<div class="mx-auto pt-24 px-6 lg:px-8 pb-10 bg-main min-h-screen">
+    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
+        <h3 class="text-lg font-bold text-primary mb-4 border-b pb-2">Daftar Persetujuan Payroll</h3>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="p-3 mb-4 text-sm font-medium rounded {% if message.tags == 'error' %}bg-red-100 text-red-700{% else %}bg-green-100 text-green-700{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-main text-primary text-sm uppercase">
+                        <th class="p-3 border-b border-gray-200">Periode</th>
+                        <th class="p-3 border-b border-gray-200">Karyawan</th>
+                        <th class="p-3 border-b border-gray-200">Total Gaji</th>
+                        <th class="p-3 border-b border-gray-200">Dibuat Oleh</th>
+                        <th class="p-3 border-b border-gray-200">Status</th>
+                        <th class="p-3 border-b border-gray-200">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in payrolls %}
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                        <td class="p-3 font-medium">{{ p.period }}</td>
+                        <td class="p-3">{{ p.employee.full_name }}</td>
+                        <td class="p-3">Rp {{ p.totalSalary|floatformat:0 }}</td>
+                        <td class="p-3 text-sm text-gray-500">{{ p.generatedBy.full_name }}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-bold rounded-full">
+                                {{ p.status }}
+                            </span>
+                        </td>
+                        <td class="p-3">
+                            {% if user.role == 'Finance' %}
+                                {% if user == p.generatedBy %}
+                                    <span class="text-xs text-red-500 font-semibold">Pelanggaran SoD: Anda tidak bisa setuju</span>
+                                {% else %}
+                                    <form method="POST" action="{% url 'approve_payroll' p.payrollId %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-1 px-3 rounded transition">
+                                            Approve
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-xs text-gray-400">Menunggu Finance</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="p-4 text-center text-gray-500 font-medium">Tidak ada draf gaji yang menunggu persetujuan.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

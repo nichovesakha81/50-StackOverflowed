@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include 'navbar.html' %}
+
+<div class="mx-auto pt-24 px-6 lg:px-8 pb-10 bg-main min-h-screen">
+    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 max-w-4xl mx-auto">
+        <h3 class="text-lg font-bold text-primary mb-4 border-b pb-2">Riwayat Slip Gaji Saya</h3>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-main text-primary text-sm uppercase">
+                        <th class="p-3 border-b border-gray-200">Periode</th>
+                        <th class="p-3 border-b border-gray-200">Total Gaji</th>
+                        <th class="p-3 border-b border-gray-200">Status</th>
+                        <th class="p-3 border-b border-gray-200">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in payrolls %}
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                        <td class="p-3 font-medium">{{ p.period }}</td>
+                        <td class="p-3">Rp {{ p.totalSalary|floatformat:0 }}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-1 bg-green-100 text-green-800 text-xs font-bold rounded-full">
+                                {{ p.status }}
+                            </span>
+                        </td>
+                        <td class="p-3">
+                            <a href="{% url 'view_payslip' p.payrollId %}" class="text-blue-600 hover:text-blue-800 font-medium text-sm underline">Lihat PDF/Detail</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="p-4 text-center text-gray-500 font-medium">Belum ada riwayat penggajian.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
