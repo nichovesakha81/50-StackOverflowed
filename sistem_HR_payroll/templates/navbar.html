@@ -13,12 +13,21 @@
                 <a href="{% url 'profil' %}" class="font-medium hover:text-blue-200 transition">
                     Profil
                 </a>
-                <a href="#" class="font-medium hover:text-blue-200 transition">
+
+                {% if user.role == 'Manager' or user.role == 'HR' or user.role == 'Admin' %}
+                <a href="{% url 'absensi:attendance_list' %}" class="font-medium hover:text-blue-200 transition">
                     Absensi
                 </a>
+                {% else %}
+                <a href="{% url 'absensi:my_attendance' %}" class="font-medium hover:text-blue-200 transition">
+                    Absensi
+                </a>
+                {% endif %}
+
                 <a href="{% url 'pengajuan_cuti' %}" class="font-medium hover:text-blue-200 transition">
                     Pengajuan Cuti
                 </a>
+
                 {% if user.role == 'HR' %}
                 <a href="{% url 'generate_payroll' %}" class="font-medium hover:text-blue-200 transition">Generate Payroll</a>
                 <a href="{% url 'list_draft_payroll' %}" class="font-medium hover:text-blue-200 transition">Draft Payroll</a>
@@ -27,12 +36,13 @@
                 {% else %}
                 <a href="{% url 'my_payrolls' %}" class="font-medium hover:text-blue-200 transition">Slip Gaji</a>
                 {% endif %}
+
                 <a href="#" class="font-medium hover:text-blue-200 transition">
                     Performance
                 </a>
 
                 {% if user.role == 'Admin' %}
-                <a href="{% url 'manage_account'%}" class="font-medium hover:text-blue-200 transition">
+                <a href="{% url 'manage_account' %}" class="font-medium hover:text-blue-200 transition">
                     Manage User
                 </a>
                 {% endif %}
@@ -69,12 +79,21 @@
             <a href="{% url 'profil' %}" class="block py-2 font-medium hover:text-blue-200">
                 Profil
             </a>
-            <a href="#" class="block py-2 font-medium hover:text-blue-200">
+
+            {% if user.role == 'Manager' or user.role == 'HR' or user.role == 'Admin' %}
+            <a href="{% url 'absensi:attendance_list' %}" class="block py-2 font-medium hover:text-blue-200">
                 Absensi
             </a>
+            {% else %}
+            <a href="{% url 'absensi:my_attendance' %}" class="block py-2 font-medium hover:text-blue-200">
+                Absensi
+            </a>
+            {% endif %}
+
             <a href="{% url 'pengajuan_cuti' %}" class="block py-2 font-medium hover:text-blue-200">
                 Pengajuan Cuti
             </a>
+
             {% if user.role == 'HR' %}
             <a href="{% url 'generate_payroll' %}" class="block py-2 font-medium hover:text-blue-200">Generate Payroll</a>
             <a href="{% url 'list_draft_payroll' %}" class="block py-2 font-medium hover:text-blue-200">Draft Payroll</a>
@@ -83,12 +102,13 @@
             {% else %}
             <a href="{% url 'my_payrolls' %}" class="block py-2 font-medium hover:text-blue-200">Slip Gaji</a>
             {% endif %}
+
             <a href="#" class="block py-2 font-medium hover:text-blue-200">
                 Performance
             </a>
 
             {% if user.role == 'Admin' %}
-            <a href="{% url 'manage_account'%}" class="block py-2 font-medium hover:text-blue-200">
+            <a href="{% url 'manage_account' %}" class="block py-2 font-medium hover:text-blue-200">
                 Manage User
             </a>
             {% endif %}
@@ -104,7 +124,6 @@
                     Logout
                 </a>
             </div>
-
         </div>
     </div>
 

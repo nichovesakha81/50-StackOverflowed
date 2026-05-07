@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'main',
     'pengajuan_cuti',
+    'absensi',
 ]
 
 MIDDLEWARE = [
@@ -47,6 +48,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
             ],
+            'autoescape': True,  # Aktifkan autoescaping untuk semua template (lapisan tambahan selain {{ var|escape }})
         },
     },
 ]
@@ -87,6 +89,8 @@ LOGIN_URL = 'login'
 LOGOUT_REDIRECT_URL = 'login'
 
 SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SECURE = True 
+SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_AGE = 28800
 X_FRAME_OPTIONS = 'SAMEORIGIN'
