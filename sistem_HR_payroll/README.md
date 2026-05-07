@@ -25,16 +25,9 @@ Aplikasi HR & Payroll adalah suatu aplikasi yang dibuat untuk membantu perusahaa
 
 4. Fitur Performance Evaluation
    
-<<<<<<< HEAD
-5. Fitur Leave (Manajemen Cuti)
-   
-=======
-4. Performance Evaluation
-   
 5. Leave (Manajemen Cuti)
 
     Fitur inti untuk pengelolaan pengajuan cuti karyawan, yaitu membuat pengajuan cuti baru (create), melihat riwayat pengajuan cuti (read), melakukan approval atau rejection terhadap pengajuan yang masih berstatus pending (update), serta menghapus pengajuan yang belum diproses (delete). Fitur ini dibatasi berdasarkan peran pengguna agar hanya pihak yang berwenang yang dapat melakukan aksi tertentu. Employee hanya dapat mengajukan cuti dan melihat riwayat cuti miliknya sendiri, Manager dapat melihat serta memproses pengajuan cuti bawahan dalam timnya, sedangkan HR dapat melihat seluruh pengajuan cuti dan memiliki hak untuk melakukan review maupun penghapusan pengajuan yang masih pending. Setiap pengajuan cuti juga dilengkapi validasi tanggal, sanitasi input alasan cuti, dan proteksi CSRF agar proses pengajuan tetap aman, terstruktur, dan sesuai dengan alur kerja perusahaan.
->>>>>>> origin/fitur-cuti
 
 Stack teknologi yang digunakan dalam aplikasi ini menggunakan backend berbasis Python dengan framework Django. Framework Django dipilih karena sifatnya yang robust, mudah digunakan, serta penggunaan arsitektur Model-View-Template yang dapat membuat pengembangan aplikasi menjadi lebih efisien. Dari sisi keamanan, sistem memanfaatkan berbagai fitur bawaan Django, seperti perlindungan otomatis terhadap SQL Injection melalui penggunaan Object-Relational Mapping (ORM), penerapan algoritma kriptografi seperti PBKDF2 untuk memastikan password pengguna tersimpan dalam bentuk hash dan bukan plaintext, serta mekanisme proteksi terhadap serangan Cross-Site Request Forgery (CSRF) melalui penggunaan token pada setiap form. Untuk frontend, digunakan HTML5 dan CSS3 dengan framework Tailwind CSS untuk menghasilkan tampilan antarmuka yang modern, responsif, dan rapi. Pada bagian frontend, juga digunakan integrasi JavaScript untuk fitur interaktif seperti modal agar sistem dapat berfungsi dengan optimal. Selain itu, sistem menggunakan database relasional (RDBMS) yang dikelola melalui Django ORM sehingga memudahkan proses pengelolaan data serta migrasi struktur tabel yang berkaitan.
 
@@ -43,11 +36,9 @@ Kelima fitur dalam aplikasi telah menerapkan prinsip secure coding untuk memitig
 
 ### Code Injection
 
-Serangan ini terjadi ketika aplikasi mengambil input dari pengguna, seperti nama karyawan atau alamat, lalu menampilkannya kembali di halaman web tanpa proses validasi atau sanitasi yang benar. Karena itu, penyerang bisa menyisipkan kode berbahaya, misalnya `<script>alert('XSS')</script>` ke dalam input tersebut. Jika tidak ditangani dengan baik, kode ini akan dijalankan di browser pengguna lain yang membuka halaman tersebut. Hal ini dapat menimbulkan dampak yang cukup serius, seperti pencurian cookie, pengambilalihan sesi (session hijacking), hingga manipulasi tampilan halaman. Kerentanan ini dikenal sebagai Cross-Site Scripting (XSS) dan termasuk dalam CWE-79. Selain itu, kerentanan ini juga berkaitan dengan CWE-94 (Code Injection) yaitu kondisi di mana aplikasi tidak membatasi atau tidak memproses input pengguna dengan aman sehingga memungkinkan adanya penyisipan kode berbahaya. Dalam konteks aplikasi web, hal ini bisa berupa script atau elemen seperti `<iframe>` yang berpotensi dijalankan oleh browser korban. Kedua jenis kerentanan ini sama-sama muncul karena input pengguna tidak ditangani dengan baik sebelum ditampilkan kembali ke pengguna lain.
-
-Berikut akan dijelaskan teknik mitigasi yang digunakan pada masing-masing fitur dan perbandingan snippet kode sebelum (vulnerable) dan sesudah (secure) untuk menunjukkan bagaimana perubahan pada implementasi kode dapat meningkatkan keamanan aplikasi untuk mengatasi kerentanan.
-
 1. Fitur Manage User Account dan Profil
+
+Serangan ini terjadi ketika aplikasi mengambil input dari pengguna, seperti nama karyawan atau alamat, lalu menampilkannya kembali di halaman web tanpa proses validasi atau sanitasi yang benar. Karena itu, penyerang bisa menyisipkan kode berbahaya, misalnya `<script>alert('XSS')</script>` ke dalam input tersebut. Jika tidak ditangani dengan baik, kode ini akan dijalankan di browser pengguna lain yang membuka halaman tersebut. Hal ini dapat menimbulkan dampak yang cukup serius, seperti pencurian cookie, pengambilalihan sesi (session hijacking), hingga manipulasi tampilan halaman. Kerentanan ini dikenal sebagai Cross-Site Scripting (XSS) dan termasuk dalam CWE-79. Selain itu, kerentanan ini juga berkaitan dengan CWE-94 (Code Injection) yaitu kondisi di mana aplikasi tidak membatasi atau tidak memproses input pengguna dengan aman sehingga memungkinkan adanya penyisipan kode berbahaya. Dalam konteks aplikasi web, hal ini bisa berupa script atau elemen seperti `<iframe>` yang berpotensi dijalankan oleh browser korban. Kedua jenis kerentanan ini sama-sama muncul karena input pengguna tidak ditangani dengan baik sebelum ditampilkan kembali ke pengguna lain.
 
 Contoh Implementasi pada Fitur 1:
 
@@ -87,6 +78,8 @@ Sesudah (Secure)
         <!-- icon edit -->
     </button>
 ```
+
+Teknik mitigasi yang digunakan untuk mencegah serangan Code Injection (CWE-94) adalah dengan memastikan bahwa seluruh input pengguna tidak langsung dirender sebagai HTML atau kode yang dapat dieksekusi oleh browser. Pada implementasi vulnerable (sebelum), input pengguna ditampilkan menggunakan `|safe` yang memaksa browser mengeksekusi tag berbahaya atau dimasukkan secara mentah ke dalam fungsi JavaScript yang memungkinkan penyerang menyisipkan skrip untuk dijalankan di sisi client. Untuk mengatasi celah yang memicu Cross-Site Scripting (CWE-79) ini, sistem menggunakan mekanisme auto-escaping bawaan Django, di mana semua variabel yang ditampilkan dengan {{ }} secara otomatis diubah menjadi bentuk teks biasa (misalnya < menjadi `&lt;`). Selain itu, ketika data dimasukkan ke dalam JavaScript, digunakan filter `|escapejs` agar karakter khusus tidak dapat memecah struktur script. Dengan pendekatan ini, meskipun pengguna memasukkan input berbahaya seperti `<script>` atau `<iframe>`, konten tersebut hanya akan ditampilkan sebagai teks dan tidak akan dieksekusi oleh browser sehingga risiko XSS(CWE-79) dan Code Injection (CWE-94) dapat diminimalkan.
 
 2. Fitur Absensi
 
@@ -162,24 +155,6 @@ To Do
 
 5. Fitur Leave (Manajemen Cuti)
 
-Contoh Implementasi pada Fitur 5:
-
-Sebelum (Vulnerable)
-
-```
-To Do
-```
-
-Sesudah (Secure)
-    
-```
-To Do
-```
-
-Teknik mitigasi yang digunakan untuk mencegah serangan Code Injection (CWE-94) adalah dengan memastikan bahwa seluruh input pengguna tidak langsung dirender sebagai HTML atau kode yang dapat dieksekusi oleh browser. Pada implementasi vulnerable (sebelum), input pengguna ditampilkan menggunakan `|safe` yang memaksa browser mengeksekusi tag berbahaya atau dimasukkan secara mentah ke dalam fungsi JavaScript yang memungkinkan penyerang menyisipkan skrip untuk dijalankan di sisi client. Untuk mengatasi celah yang memicu Cross-Site Scripting (CWE-79) ini, sistem menggunakan mekanisme auto-escaping bawaan Django, di mana semua variabel yang ditampilkan dengan {{ }} secara otomatis diubah menjadi bentuk teks biasa (misalnya < menjadi `&lt;`). Selain itu, ketika data dimasukkan ke dalam JavaScript, digunakan filter `|escapejs` agar karakter khusus tidak dapat memecah struktur script. Dengan pendekatan ini, meskipun pengguna memasukkan input berbahaya seperti `<script>` atau `<iframe>`, konten tersebut hanya akan ditampilkan sebagai teks dan tidak akan dieksekusi oleh browser sehingga risiko XSS(CWE-79) dan Code Injection (CWE-94) dapat diminimalkan.
-
-5. Fitur Leave (Manajemen Cuti)
-
 Kerentanan yang relevan adalah CWE-79 (Cross-Site Scripting) dan CWE-94 (Code Injection). Pada fitur cuti, input yang paling berisiko adalah reason karena nilai tersebut akan ditampilkan kembali di halaman riwayat dan review.
 
 Sebelum
@@ -215,15 +190,11 @@ Teknik mitigasi yang digunakan pada fitur Leave untuk mencegah Code Injection da
 
 ### Broken Authentication
 
-Serangan ini terjadi ketika aplikasi tidak menangani proses autentikasi dan penyimpanan kata sandi dengan baik. Misalnya, jika password disimpan dalam bentuk teks asli (plaintext) atau menggunakan algoritma hashing yang sudah lemah dan mudah dipecahkan seperti MD5 atau SHA1. Dalam kondisi seperti ini, jika database berhasil diakses oleh pihak yang tidak berwenang, seluruh akun pengguna bisa langsung diambil alih tanpa perlu adanya suatu usaha tambahan. Selain itu, masalah juga bisa muncul jika sistem autentikasi memiliki celah, seperti mekanisme login yang bisa dibypass atau pengelolaan session yang tidak aman sehingga pengguna lain bisa mengakses akun tanpa izin. Kerentanan ini berkaitan dengan beberapa kategori dalam CWE, yaitu  CWE-256 (Plaintext Storage of Password), yaitu kondisi ketika password disimpan dalam bentuk teks asli tanpa perlindungan sehingga sangat mudah disalahgunakan jika database bocor, CWE-916 (Use of Password Hash With Insufficient Computational Effort) yang menunjukkan penggunaan algoritma hashing yang lemah atau terlalu cepat sehingga mudah dipecahkan oleh penyerang, CWE-307 (Improper Restriction of Excessive Authentication Attempts) yaitu ketika sistem tidak membatasi jumlah percobaan login sehingga memungkinkan terjadinya brute force attack, CWE-613 (Insufficient Session Expiration) yang terjadi ketika session pengguna tidak dikelola dengan baik, misalnya tidak diakhiri setelah logout atau dibiarkan aktif terlalu lama sehingga berisiko disalahgunakan oleh pihak lain. Selain itu, juga terdapat CWE-306 (Missing Authentication for Critical Function) yang menggambarkan kondisi di mana fitur penting dalam sistem dapat diakses tanpa proses autentikasi yang memadai dan CWE-204 (Observable Response Discrepancy) yang terjadi ketika aplikasi memberikan respon yang berbeda untuk kondisi login yang berbeda, misalnya "username tidak ditemukan" dan "password salah" sehingga penyerang dapat menebak akun yang valid melalui teknik user enumeration.
-
-Teknik mitigasi yang digunakan untuk menangani Broken Authentication mencakup beberapa lapis keamanan. Pertama, untuk mencegah brute-force attack (CWE-307), sistem mencatat alamat IP pengguna dan membatasi percobaan login maksimal sebanyak lima kali menggunakan sistem cache; jika melebihi batas, akun atau IP akan dikunci sementara selama lima menit. Kedua, sistem tidak menyimpan kata sandi dalam bentuk teks asli, melainkan memanfaatkan fungsi set_password() bawaan Django yang secara otomatis melakukan hashing menggunakan algoritma kuat (seperti PBKDF2) yang ditambahkan dengan salt acak untuk menghindari eksploitasi data (CWE-256, CWE-916). Ketiga, untuk melindungi akses ke halaman sensitif (CWE-306), setiap rute dilindungi dengan decorator @login_required yang memaksa pengguna yang belum terautentikasi untuk kembali ke halaman login. Terakhir, untuk menjaga integritas sesi (CWE-613), saat kata sandi diubah, fungsi update_session_auth_hash() dipanggil untuk memastikan sesi pengguna saat ini tetap valid tanpa merusak token autentikasi.  
-
-Berikut akan dijelaskan teknik mitigasi yang digunakan pada masing-masing fitur dan perbandingan snippet kode sebelum (vulnerable) dan sesudah (secure) untuk menunjukkan bagaimana perubahan pada implementasi kode dapat meningkatkan keamanan aplikasi untuk mengatasi kerentanan.
-
 1. Fitur Manage User Account dan Profil
 
-Sebelum
+Serangan ini terjadi ketika aplikasi tidak menangani proses autentikasi dan penyimpanan kata sandi dengan baik. Misalnya, jika password disimpan dalam bentuk teks asli (plaintext) atau menggunakan algoritma hashing yang sudah lemah dan mudah dipecahkan seperti MD5 atau SHA1. Dalam kondisi seperti ini, jika database berhasil diakses oleh pihak yang tidak berwenang, seluruh akun pengguna bisa langsung diambil alih tanpa perlu adanya suatu usaha tambahan. Selain itu, masalah juga bisa muncul jika sistem autentikasi memiliki celah, seperti mekanisme login yang bisa dibypass atau pengelolaan session yang tidak aman sehingga pengguna lain bisa mengakses akun tanpa izin. Kerentanan ini berkaitan dengan beberapa kategori dalam CWE, yaitu  CWE-256 (Plaintext Storage of Password), yaitu kondisi ketika password disimpan dalam bentuk teks asli tanpa perlindungan sehingga sangat mudah disalahgunakan jika database bocor, CWE-916 (Use of Password Hash With Insufficient Computational Effort) yang menunjukkan penggunaan algoritma hashing yang lemah atau terlalu cepat sehingga mudah dipecahkan oleh penyerang, CWE-307 (Improper Restriction of Excessive Authentication Attempts) yaitu ketika sistem tidak membatasi jumlah percobaan login sehingga memungkinkan terjadinya brute force attack, CWE-613 (Insufficient Session Expiration) yang terjadi ketika session pengguna tidak dikelola dengan baik, misalnya tidak diakhiri setelah logout atau dibiarkan aktif terlalu lama sehingga berisiko disalahgunakan oleh pihak lain. Selain itu, juga terdapat CWE-306 (Missing Authentication for Critical Function) yang menggambarkan kondisi di mana fitur penting dalam sistem dapat diakses tanpa proses autentikasi yang memadai dan CWE-204 (Observable Response Discrepancy) yang terjadi ketika aplikasi memberikan respon yang berbeda untuk kondisi login yang berbeda, misalnya "username tidak ditemukan" dan "password salah" sehingga penyerang dapat menebak akun yang valid melalui teknik user enumeration.
+
+Sebelum (Vulnerable)
 ```
 def create_user(request):
     user = User.objects.create(
@@ -238,7 +209,7 @@ def profile_user(request):
     return render(request, 'profil.html', {'user': user})
 ```
 
-Sesudah
+Sesudah (Secure)
 ```
 # pembatasan brute force pada Login
 cache_key = f'login_attempts_{request.META.get("REMOTE_ADDR")}'
@@ -258,6 +229,8 @@ def profile_user(request):
         user.save()
         update_session_auth_hash(request, user) # agar sesi tidak mati
 ```
+
+Teknik mitigasi yang digunakan untuk menangani Broken Authentication mencakup beberapa lapis keamanan. Pertama, untuk mencegah brute-force attack (CWE-307), sistem mencatat alamat IP pengguna dan membatasi percobaan login maksimal sebanyak lima kali menggunakan sistem cache; jika melebihi batas, akun atau IP akan dikunci sementara selama lima menit. Kedua, sistem tidak menyimpan kata sandi dalam bentuk teks asli, melainkan memanfaatkan fungsi set_password() bawaan Django yang secara otomatis melakukan hashing menggunakan algoritma kuat (seperti PBKDF2) yang ditambahkan dengan salt acak untuk menghindari eksploitasi data (CWE-256, CWE-916). Ketiga, untuk melindungi akses ke halaman sensitif (CWE-306), setiap rute dilindungi dengan decorator @login_required yang memaksa pengguna yang belum terautentikasi untuk kembali ke halaman login. Terakhir, untuk menjaga integritas sesi (CWE-613), saat kata sandi diubah, fungsi update_session_auth_hash() dipanggil untuk memastikan sesi pengguna saat ini tetap valid tanpa merusak token autentikasi.  
 
 2. Fitur Absensi
 
@@ -306,24 +279,6 @@ Sesudah (Secure)
 ```
 To Do
 ```
-
-5. Fitur Leave (Manajemen Cuti)
-
-Contoh Implementasi pada Fitur 5:
-
-Sebelum (Vulnerable)
-
-```
-To Do
-```
-
-Sesudah (Secure)
-    
-```
-To Do
-```
-
-Teknik mitigasi yang digunakan untuk menangani Broken Authentication mencakup beberapa lapis keamanan. Pertama, untuk mencegah brute-force attack (CWE-307), sistem mencatat alamat IP pengguna dan membatasi percobaan login maksimal sebanyak lima kali menggunakan sistem cache. Jika melebihi batas, akun atau IP akan dikunci sementara selama lima menit. Kedua, sistem tidak menyimpan kata sandi dalam bentuk teks asli, melainkan memanfaatkan fungsi set_password() bawaan Django yang secara otomatis melakukan hashing menggunakan algoritma kuat, seperti PBKDF2 yang ditambahkan dengan salt acak untuk menghindari eksploitasi data (CWE-256, CWE-916). Ketiga, untuk melindungi akses ke halaman sensitif (CWE-306), setiap rute dilindungi dengan decorator @login_required yang memaksa pengguna yang belum terautentikasi untuk kembali ke halaman login. Terakhir, untuk menjaga integritas sesi (CWE-613), saat kata sandi diubah, fungsi `update_session_auth_hash()` dipanggil untuk memastikan sesi pengguna saat ini tetap valid tanpa merusak token autentikasi.
 
 5. Fitur Leave (Manajemen Cuti)
 
