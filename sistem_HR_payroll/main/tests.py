@@ -502,16 +502,25 @@ class PayrollSecurityTests(TestCase):
                 self.assertEqual(resp.status_code, 302)
                 self.assertTrue(resp.url.startswith(reverse('login')))
 
-    def test_csrf_04j_generate_wajib_csrf(self):
-        # TC-CSRF-04j, make sure form generate gaji ga bisa di-POST dari web luar
+    def test_csrf_04j_update_payroll_wajib_csrf(self):
+        # TC-CSRF-04j, menguji endpoint POST /payroll/update/<id>/
         self.csrf_client.force_login(self.hr)
-        resp = self.csrf_client.post(reverse('generate_payroll'), {
-            'employee_id': self.emp1.userId,
-            'period': 'Mei 2026',
-            'allowance': 1000000,
+        
+        # Buat draft 
+        payroll = Payroll.objects.create(
+            employee=self.emp1, period="Mei 2026", basicSalary=5000000,
+            allowance=0, deduction=0, totalSalary=5000000, 
+            status='Draft', generatedBy=self.hr
+        )
+        
+        # Tembak URL update tanpa token CSRF
+        url = reverse('update_payroll', args=[payroll.payrollId])
+        resp = self.csrf_client.post(url, {
+            'allowance': 2000000,
             'deduction': 0
         })
-        # Karena sengaja tdk kasih token CSRF, server harus menolak (403 Forbidden)
+        
+        # Harus ditolak server (403 Forbidden)
         self.assertEqual(resp.status_code, 403)
 
     def test_rbac_karyawan_diblokir_dari_hr(self):

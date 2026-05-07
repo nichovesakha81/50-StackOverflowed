@@ -298,3 +298,35 @@ def my_payrolls(request):
         status__in=['Approved', 'Paid']
     ).order_by('-period')
     return render(request, 'my_payrolls.html', {'payrolls': payrolls})
+
+# Fitur Update Payroll (TC-CSRF-04j)
+@login_required(login_url='login')
+@user_passes_test(is_hr, login_url='/profil/')
+def update_payroll(request, payroll_id):
+    payroll = get_object_or_404(Payroll, payrollId=payroll_id)
+
+    # Validasi, hanya draf gaji yg blm diapprove yg boleh diedit
+    if payroll.status != 'Draft':
+        messages.error(request, "Hanya draf gaji yang bisa diubah.")
+        return redirect('list_draft_payroll')
+
+    if request.method == 'POST':
+        allowance = float(request.POST.get('allowance', payroll.allowance))
+        deduction = float(request.POST.get('deduction', payroll.deduction))
+
+        # Update nilai
+        payroll.allowance = allowance
+        payroll.deduction = deduction
+        payroll.totalSalary = float(payroll.basicSalary) + allowance - deduction
+        payroll.save()
+
+        # Catat di audit log
+        AuditLog.objects.create(
+            user=request.user,
+            action=f"Mengubah draf gaji untuk {payroll.employee.full_name}"
+        )
+
+        messages.success(request, "Draf gaji berhasil diperbarui.")
+        return redirect('list_draft_payroll')
+
+    return render(request, 'update_payroll.html', {'payroll': payroll})

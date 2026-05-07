@@ -50,6 +50,10 @@
                                         </button>
                                     </form>
                                 {% endif %}
+                            {% elif user.role == 'HR' and p.status == 'Draft' %}
+                                <a href="{% url 'update_payroll' p.payrollId %}" class="bg-blue-500 hover:bg-blue-600 text-white text-sm font-bold py-1 px-3 rounded transition inline-block">
+                                    Edit Gaji
+                                </a>
                             {% else %}
                                 <span class="text-xs text-gray-400">Menunggu Finance</span>
                             {% endif %}

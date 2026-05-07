@@ -13,4 +13,5 @@ urlpatterns = [
     path('payroll/approve/<uuid:payroll_id>/', views.approve_payroll, name='approve_payroll'),
     path('payroll/payslip/<uuid:payroll_id>/', views.view_payslip, name='view_payslip'),
     path('payroll/my-payrolls/', views.my_payrolls, name='my_payrolls'),
+    path('payroll/update/<uuid:payroll_id>/', views.update_payroll, name='update_payroll'),
 ]
