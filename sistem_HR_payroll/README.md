@@ -2,22 +2,33 @@
 
 ## Deskripsi Aplikasi
 
-Aplikasi HR & Payroll ini adalah suatu aplikasi yang dibuat untuk membantu perusahaan dalam menjalankan berbagai fungsi pengelolaan sumber daya manusia atau yang biasa dilakukan oleh human resource (HR) dan fungsi penggajian secara efisien, aman, dan akurat. Sistem ini bertujuan untuk membuat proses administrasi yang sebelumnya manual menjadi suatu proses yang terintegrasi, cepat, dan otomatis. Dengan adanya aplikasi ini, pihak manajemen dan tim HR dapat memantau data operasional karyawan secara real-time, mengurangi human error dalam perhitungan kompensasi, dan meningkatkan produktivitas perusahaan. Pengembangan aplikasi ini dibagi menjadi lima fitur utama, di mana masing-masing fitur dikembangkan oleh setiap anggota kelompok. Berikut adalah kelima fitur yang telah diimplementasikan : 
+Aplikasi HR & Payroll adalah suatu aplikasi yang dibuat untuk membantu perusahaan dalam menjalankan berbagai fungsi pengelolaan sumber daya manusia yang biasa dilakukan oleh divisi human resource (HR) dan fungsi penggajian secara efisien, aman, dan akurat. Sistem ini bertujuan untuk membuat proses administrasi yang sebelumnya manual menjadi suatu proses yang terintegrasi, cepat, dan otomatis. Dengan adanya aplikasi ini, pihak manajemen dan tim HR dapat memantau data operasional karyawan secara real-time, mengurangi human error dalam perhitungan kompensasi, dan meningkatkan produktivitas perusahaan. Pengembangan aplikasi ini dibagi menjadi lima fitur utama, di mana masing-masing fitur dikembangkan oleh setiap anggota kelompok. Berikut adalah kelima fitur yang telah diimplementasikan : 
 
-1. Manage User Account dan Profil
+1. Fitur Manage User Account dan Profil
 
    Fitur inti untuk melakukan manajemen pengguna, yaitu membuat pengguna baru (create), membaca informasi tentang pengguna (read), mengubah informasi pengguna (update), dan menghapus pengguna (delete) melalui halaman manage-account. Pembuatan akun dan fungsionalitas fitur ini dibatasi secara ketat berdasarkan peran otorisasi (Role-Based Access Control) yang terdiri dari 5 role valid, yaitu Employee, Manager, HR, Finance, dan Admin. Admin adalah orang yang memiliki hak untuk melakukan CRUD dalam data pengguna, sedangkan role lainnya hanya memiliki hak untuk membaca (read) identitas masing-masing melalui fitur profil tanpa mengubah, menambahkan, atau menghapus data apapun. Login dan manage account hanya bisa diakses setelah pengguna melakukan login dengan kredensial masing-masing.
 
-2. Absensi
+2. Fitur Absensi
    
-3. Payroll
+3. Fitur Payroll
+
+    Fitur Payroll adalah modul inti untuk mengelola seluruh siklus penggajian karyawan di dalam sistem. Modul ini mencakup pembuatan draf gaji berdasarkan gaji pokok dan tunjangan/potongan (Generate), pembaruan data draf (Update), persetujuan pembayaran (Approve), hingga akses pembacaan slip gaji final (View Payslip).
+
+    Pembuatan dan akses fitur ini dibatasi secara ketat berdasarkan Role-Based Access Control (RBAC), prinsip Segregation of Duties (SoD), serta Principle of Least Privilege, di mana:
+        1. HR memiliki hak eksklusif untuk membuat (Generate) dan mengubah (Update) draf gaji karyawan. HR tidak dapat menyetujui draf gaji.
+        2. Finance memiliki hak eksklusif untuk menyetujui (Approve) draf gaji yang berstatus 'Draft'. Berdasarkan prinsip Segregation of Duties (SoD), sistem mendeteksi rekam pembuat draf, sehingga pengguna yang bertindak sebagai pembuat draf (HR) akan diblokir untuk melakukan persetujuan (Approve) terhadap draf buatannya sendiri demi mencegah manipulasi pencairan dana diam-diam.
+        3. Employee/Semua Karyawan hanya memiliki hak baca (Read) untuk melihat riwayat penggajian dan mencetak slip gaji mereka sendiri. Akses ke slip gaji karyawan lain diblokir (tidak akan bisa dilakukan).
+        4. Admin memiliki otoritas penuh pada modul Manage Account untuk melakukan manajemen data pengguna (CRUD), menentukan role setiap akun, serta menetapkan nilai Gaji Pokok (Basic Salary) awal. Namun, sesuai dengan Principle of Least Privilege, Admin tidak memiliki akses ke fitur Payroll (Generate, Update, dan Approve). Hal ini dilakukan untuk mencegah Admin membuat akun fiktif sekaligus mencairkan dana secara sepihak, yang merupakan risiko besar pada integritas finansial sistem.
+        5. Manager memiliki hak akses yang setara dengan Employee. Manager hanya diberikan akses untuk melihat riwayat penggajian dan mengunduh slip gaji miliknya sendiri melalui fitur My Payrolls. Manager tidak memiliki wewenang untuk mencampuri proses kalkulasi atau persetujuan gaji bawahannya pada modul ini, untuk menjaga validitas data yang dikelola oleh departemen HR dan Finance.
+
+    Semua rute (endpoint) di dalam modul ini diwajibkan melewati tahap autentikasi (login) terlebih dahulu.
+
+4. Fitur Performance Evaluation
    
-4. Performance Evaluation
-   
-5. Leave (Manajemen Cuti)
+5. Fitur Leave (Manajemen Cuti)
    
 
-Stack teknologi yang digunakan dalam aplikasi ini menggunakan backend berbasis Python dengan framework Django. Framework Django dipilih karena sifatnya yang robust, mudah digunakan, serta penggunaan arsitektur Model-View-Template yang dapat membuat pengembangan aplikasi menjadi lebih efisien. Dari sisi keamanan, sistem memanfaatkan berbagai fitur bawaan Django, seperti perlindungan otomatis terhadap SQL Injection melalui penggunaan Object-Relational Mapping (ORM), penerapan algoritma kriptografi seperti PBKDF2 untuk memastikan password pengguna tersimpan dalam bentuk hash dan bukan plaintext, serta mekanisme proteksi terhadap serangan Cross-Site Request Forgery (CSRF) melalui penggunaan token pada setiap form. Untuk frontend, digunakan HTML5 dan CSS3 dengan framework Tailwind CSS untuk menghasilkan tampilan antarmuka yang modern, responsif, dan rapi. Pada bagian front end, juga digunakan integrasi JavaScript untuk fitur interaktif seperti modal agar sistem dapat berfungsi dengan optimal. Selain itu, sistem menggunakan database relasional (RDBMS) yang dikelola melalui Django ORM sehingga memudahkan proses pengelolaan data serta migrasi struktur tabel yang berkaitan.
+Stack teknologi yang digunakan dalam aplikasi ini menggunakan backend berbasis Python dengan framework Django. Framework Django dipilih karena sifatnya yang robust, mudah digunakan, serta penggunaan arsitektur Model-View-Template yang dapat membuat pengembangan aplikasi menjadi lebih efisien. Dari sisi keamanan, sistem memanfaatkan berbagai fitur bawaan Django, seperti perlindungan otomatis terhadap SQL Injection melalui penggunaan Object-Relational Mapping (ORM), penerapan algoritma kriptografi seperti PBKDF2 untuk memastikan password pengguna tersimpan dalam bentuk hash dan bukan plaintext, serta mekanisme proteksi terhadap serangan Cross-Site Request Forgery (CSRF) melalui penggunaan token pada setiap form. Untuk frontend, digunakan HTML5 dan CSS3 dengan framework Tailwind CSS untuk menghasilkan tampilan antarmuka yang modern, responsif, dan rapi. Pada bagian frontend, juga digunakan integrasi JavaScript untuk fitur interaktif seperti modal agar sistem dapat berfungsi dengan optimal. Selain itu, sistem menggunakan database relasional (RDBMS) yang dikelola melalui Django ORM sehingga memudahkan proses pengelolaan data serta migrasi struktur tabel yang berkaitan.
 
 ## Implementasi Secure Coding
 Kelima fitur dalam aplikasi telah menerapkan prinsip secure coding untuk memitigasi berbagai ancaman keamanan yang mungkin terjadi, khususnya Code Injection, Broken Authentication, CSRF, dan SQL Injection. Berikut akan dijelaskan mengenai keempat kerentanan yang diidentifikasi berdasarkan referensi Common Weakness Enumeration (CWE), kode sebelum dan sesudah sebagai perbandingan, dan teknik mitigasi yang dilakukan.
@@ -30,7 +41,9 @@ Berikut akan dijelaskan teknik mitigasi yang digunakan pada masing-masing fitur 
 
 1. Fitur Manage User Account dan Profil
 
-Sebelum
+Contoh Implementasi pada Fitur 1:
+
+Sebelum (Vulnerable)
 ```
 <td class="p-3">
     <p class="font-bold text-slate-800">{{ u.full_name|safe }}</p>
@@ -44,7 +57,7 @@ Sebelum
 </td>
 ```
 
-Sesudah
+Sesudah (Secure)
 ```
 <td class="p-3">
     <p class="font-bold text-slate-800">{{ u.full_name|default:u.username }}</p>
@@ -65,6 +78,94 @@ Sesudah
     )" class="text-primary hover:text-primary-hover transition">
         <!-- icon edit -->
     </button>
+```
+
+2. Fitur Absensi
+
+Contoh Implementasi pada Fitur 2:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
+```
+
+3. Fitur Payroll
+
+Contoh Implementasi pada Fitur 3 Payroll pada generate_payroll.html:
+
+Sebelum (Vulnerable)
+    Pada versi ini, form tidak memiliki token keamanan CSRF, sehingga sangat rentan terhadap serangan eksekusi perintah dari luar domain (cross-origin).
+```
+<form method="POST" action="{% url 'generate_payroll' %}">
+    <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Karyawan</label>
+        <select name="employee_id" required class="w-full border border-gray-300 rounded px-3 py-2">
+            <option value="">-- Pilih Karyawan --</option>
+            </select>
+    </div>
+
+    <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-white font-bold py-2 px-4 rounded transition duration-200">
+        Generate Draft Gaji
+    </button>
+</form>
+```
+
+Sesudah (Secure)
+    Pada versi ini, form diamankan dengan menyisipkan tag {% csrf_token %} bawaan Django. Server akan melakukan pengecekan asal request dengan ketat (HTTP 403 Forbidden jika token absen atau tidak valid).
+```
+<form method="POST" action="{% url 'generate_payroll' %}">
+    {% csrf_token %} 
+
+    <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Karyawan</label>
+        <select name="employee_id" required class="w-full border border-gray-300 rounded px-3 py-2">
+            <option value="">-- Pilih Karyawan --</option>
+            </select>
+    </div>
+
+    <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-white font-bold py-2 px-4 rounded transition duration-200">
+        Generate Draft Gaji
+    </button>
+</form>
+```
+
+4. Fitur Performance Evaluation
+
+Contoh Implementasi pada Fitur 4:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
+```
+
+5. Fitur Leave (Manajemen Cuti)
+
+Contoh Implementasi pada Fitur 5:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
 ```
 
 Teknik mitigasi yang digunakan untuk mencegah serangan Code Injection (CWE-94) adalah dengan memastikan bahwa seluruh input pengguna tidak langsung dirender sebagai HTML atau kode yang dapat dieksekusi oleh browser. Pada implementasi vulnerable (sebelum), input pengguna ditampilkan menggunakan `|safe` yang memaksa browser mengeksekusi tag berbahaya atau dimasukkan secara mentah ke dalam fungsi JavaScript yang memungkinkan penyerang menyisipkan skrip untuk dijalankan di sisi client. Untuk mengatasi celah yang memicu Cross-Site Scripting (CWE-79) ini, sistem menggunakan mekanisme auto-escaping bawaan Django, di mana semua variabel yang ditampilkan dengan {{ }} secara otomatis diubah menjadi bentuk teks biasa (misalnya < menjadi `&lt;`). Selain itu, ketika data dimasukkan ke dalam JavaScript, digunakan filter `|escapejs` agar karakter khusus tidak dapat memecah struktur script. Dengan pendekatan ini, meskipun pengguna memasukkan input berbahaya seperti `<script>` atau `<iframe>`, konten tersebut hanya akan ditampilkan sebagai teks dan tidak akan dieksekusi oleh browser sehingga risiko XSS(CWE-79) dan Code Injection (CWE-94) dapat diminimalkan.
@@ -115,6 +216,70 @@ def profile_user(request):
         update_session_auth_hash(request, user) # agar sesi tidak mati
 ```
 
+2. Fitur Absensi
+
+Contoh Implementasi pada Fitur 2:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
+```
+
+3. Fitur Payroll
+
+Contoh Implementasi pada Fitur 3:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
+```
+
+4. Fitur Performance Evaluation
+
+Contoh Implementasi pada Fitur 4:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
+```
+
+5. Fitur Leave (Manajemen Cuti)
+
+Contoh Implementasi pada Fitur 5:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
+```
+
 Teknik mitigasi yang digunakan untuk menangani Broken Authentication mencakup beberapa lapis keamanan. Pertama, untuk mencegah brute-force attack (CWE-307), sistem mencatat alamat IP pengguna dan membatasi percobaan login maksimal sebanyak lima kali menggunakan sistem cache. Jika melebihi batas, akun atau IP akan dikunci sementara selama lima menit. Kedua, sistem tidak menyimpan kata sandi dalam bentuk teks asli, melainkan memanfaatkan fungsi set_password() bawaan Django yang secara otomatis melakukan hashing menggunakan algoritma kuat, seperti PBKDF2 yang ditambahkan dengan salt acak untuk menghindari eksploitasi data (CWE-256, CWE-916). Ketiga, untuk melindungi akses ke halaman sensitif (CWE-306), setiap rute dilindungi dengan decorator @login_required yang memaksa pengguna yang belum terautentikasi untuk kembali ke halaman login. Terakhir, untuk menjaga integritas sesi (CWE-613), saat kata sandi diubah, fungsi `update_session_auth_hash()` dipanggil untuk memastikan sesi pengguna saat ini tetap valid tanpa merusak token autentikasi.
 
 ### CSRF (Cross-Site Request Forgery)
@@ -150,6 +315,11 @@ Sesudah
 ```
 
 Teknik mitigasi yang diterapkan untuk mengatasi serangan CSRF adalah dengan menggunakan Synchronizer Token Pattern. Setiap elemen `<form>` dengan metode POST diwajibkan untuk menggunakan tag {% csrf_token %} yang disediakan oleh Django. Tag ini berfungsi untuk menyisipkan input field tersembunyi yang berisi token kriptografis acak yang unik dan terikat secara spesifik dengan sesi pengguna yang sedang aktif. Ketika formulir disubmit, middleware server akan mencocokkan token yang dikirim dari klien dengan token yang tersimpan di sesi server. Apabila token tersebut tidak cocok, tidak valid, atau tidak ada sama sekali, seperti pada kasus ketika penyerang mencoba mengirimkan request dari situs eksternal, maka server akan langsung menolak permintaan tersebut sehingga operasi yang merugikan tidak dapat dieksekusi.
+
+2. Fitur Absensi
+
+3. Fitur Payroll
+
 
 ### SQL/Database Injection
 
