@@ -3,7 +3,7 @@ import re
 import uuid
 from django.test import TestCase, Client
 from django.urls import reverse
-from .models import User
+from .models import User, Payroll, AuditLog
 from django.core.cache import cache
 from django.conf import settings
 
@@ -202,7 +202,7 @@ class BrokenAuthenticationTests(TestCase):
                 resp = self.client.get(url)
                 # aplikasi harus melakukan redirect ke halaman login
                 self.assertEqual(resp.status_code, 302, f"FAIL: Bypassed! Dapat mengakses halaman terproteksi {url} tanpa login.")
-                self.assertTrue(resp.url.startswith("/login/"))
+                self.assertTrue(resp.url.startswith(reverse('login')))
 
     # TC-BA-05
     def test_ba_05_uninformative_error_messages(self):
@@ -465,3 +465,99 @@ class GeneralLogicTests(TestCase):
         self.assertRedirects(resp, reverse("manage_account"))
         with self.assertRaises(User.DoesNotExist):
             User.objects.get(userId=user_id)
+            
+# Test fitur payroll
+class PayrollSecurityTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        # Buat client khusus utk ngecek token CSRF
+        self.csrf_client = Client(enforce_csrf_checks=True)
+        
+        # Buat akun tumbal utk bahan testing
+        self.hr = create_user("hr_payroll", role="HR")
+        self.finance = create_user("fin_payroll", role="Finance")
+        
+        self.emp1 = create_user("budi_test", role="Employee")
+        self.emp1.salary = 5000000
+        self.emp1.save()
+        
+        self.emp2 = create_user("siti_test", role="Employee")
+        self.emp2.salary = 6000000
+        self.emp2.save()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_ba_04_payroll_harus_login(self):
+        # TC-BA-04, cek URL payroll tdk bisa ditembak lgsg kalau belum login
+        urls = [
+            reverse('generate_payroll'),
+            reverse('list_draft_payroll'),
+            reverse('my_payrolls')
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                resp = self.client.get(url)
+                # hrs dikick balik ke halaman login (HTTP 302)
+                self.assertEqual(resp.status_code, 302)
+                self.assertTrue(resp.url.startswith(reverse('login')))
+
+    def test_csrf_04j_update_payroll_wajib_csrf(self):
+        # TC-CSRF-04j, menguji endpoint POST /payroll/update/<id>/
+        self.csrf_client.force_login(self.hr)
+        
+        # Buat draft 
+        payroll = Payroll.objects.create(
+            employee=self.emp1, period="Mei 2026", basicSalary=5000000,
+            allowance=0, deduction=0, totalSalary=5000000, 
+            status='Draft', generatedBy=self.hr
+        )
+        
+        # Tembak URL update tanpa token CSRF
+        url = reverse('update_payroll', args=[payroll.payrollId])
+        resp = self.csrf_client.post(url, {
+            'allowance': 2000000,
+            'deduction': 0
+        })
+        
+        # Harus ditolak server (403 Forbidden)
+        self.assertEqual(resp.status_code, 403)
+
+    def test_rbac_karyawan_diblokir_dari_hr(self):
+        # Cek RBAC, karyawan biasa maksa buka halaman form HR
+        self.client.force_login(self.emp1)
+        resp = self.client.get(reverse('generate_payroll'))
+        # Akses harus gagal dan di-redirect ke profil
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(resp.url.startswith("/profil/"))
+
+    def test_idor_slip_gaji_aman(self):
+        # Cek IDOR, misal Siti iseng coba tembak URL slip gajinya Budi
+        # Buat slip gaji punya Budi
+        payroll_budi = Payroll.objects.create(
+            employee=self.emp1, period="Mei 2026", totalSalary=5000000, status='Approved'
+        )
+        
+        # Login sebagai Siti dan coba buka PDF Budi
+        self.client.force_login(self.emp2)
+        resp = self.client.get(reverse('view_payslip', args=[payroll_budi.payrollId]))
+        
+        # Akses harus ditolak sama sistem (403 Permission Denied)
+        self.assertEqual(resp.status_code, 403)
+
+    def test_sod_hr_gabisa_approve_sendiri(self):
+        # Cek SoD (Segregation of Duties), HR nyoba nge-approve draft buatan sendiri
+        self.client.force_login(self.hr)
+        
+        # HR buat draft gaji
+        payroll = Payroll.objects.create(
+            employee=self.emp1, period="Mei 2026", totalSalary=5000000, 
+            status='Draft', generatedBy=self.hr
+        )
+        
+        # HR maksa POST ke URL approve
+        self.client.post(reverse('approve_payroll', args=[payroll.payrollId]))
+        
+        # Cek database, make sure statusnya tdk berubah
+        payroll.refresh_from_db()
+        self.assertEqual(payroll.status, 'Draft')

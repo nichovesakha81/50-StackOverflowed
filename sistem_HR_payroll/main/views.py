@@ -1,10 +1,12 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.core.cache import cache
-from .models import User
+from .models import User, Payroll, AuditLog
 from django.db.models import Q
+from django.core.exceptions import PermissionDenied
+import hashlib
 
 def login_user(request):
     # kalau user sudah login, lgsg ke profil
@@ -187,3 +189,144 @@ def delete_user(request):
         except User.DoesNotExist:
             messages.error(request, "User tidak ditemukan")
     return redirect('manage_account')
+
+# Helper utk cek role (least privilege)
+def is_hr(user):
+    return user.role == 'HR'
+
+def is_finance(user):
+    return user.role == 'Finance'
+
+# Fitur 1 (Generate Payroll), khusus HR
+@login_required(login_url='login')
+@user_passes_test(is_hr, login_url='/profil/') # if not HR, tidak bisa (403/Redirect)
+def generate_payroll(request):
+    if request.method == 'POST':
+        employee_id = request.POST.get('employee_id')
+        period = request.POST.get('period')
+        allowance = float(request.POST.get('allowance', 0))
+        deduction = float(request.POST.get('deduction', 0))
+
+        # ORM get_object_or_404, agar aman dari SQLi
+        karyawan = get_object_or_404(User, userId=employee_id)
+        
+        # Kalkulasi di backend (cegah client-side tampering)
+        total_gaji = float(karyawan.salary) + allowance - deduction
+
+        payroll = Payroll.objects.create(
+            employee=karyawan,
+            period=period,
+            basicSalary=karyawan.salary,
+            allowance=allowance,
+            deduction=deduction,
+            totalSalary=total_gaji,
+            status='Draft',
+            generatedBy=request.user
+        )
+
+        # Catat di Audit Log
+        AuditLog.objects.create(
+            user=request.user,
+            action=f"Membuat draf gaji untuk {karyawan.full_name} periode {period}"
+        )
+
+        messages.success(request, "Draf gaji berhasil digenerate dan menunggu persetujuan Finance.")
+        return redirect('generate_payroll') 
+
+    # Tampilkan list karyawan ke HR pakai ORM filter
+    karyawan_list = User.objects.filter(role='Employee')
+    return render(request, 'generate_payroll.html', {'karyawan_list': karyawan_list})
+
+# Fitur 2 Approve Payroll (Khusus Finance)
+@login_required(login_url='login')
+@user_passes_test(is_finance, login_url='/profil/')
+def approve_payroll(request, payroll_id):
+    if request.method == 'POST': 
+        # ORM aman dr injection
+        payroll = get_object_or_404(Payroll, payrollId=payroll_id)
+
+        # Cek SoD di level controller
+        if payroll.generatedBy == request.user:
+            messages.error(request, "Pelanggaran SoD: Anda tidak bisa menyetujui draf buatan sendiri!")
+            return redirect('list_draft_payroll')
+
+        payroll.status = 'Approved'
+        payroll.approvedBy = request.user
+        
+        # Bikin Digital Signature 
+        signature_data = f"{payroll.payrollId}-{payroll.totalSalary}-Approved"
+        payroll.signature = hashlib.sha256(signature_data.encode()).hexdigest()
+        payroll.save()
+
+        # Catat persetujuan di Log
+        AuditLog.objects.create(
+            user=request.user,
+            action=f"Menyetujui pembayaran gaji untuk {payroll.employee.full_name}"
+        )
+
+        messages.success(request, "Gaji berhasil disetujui.")
+        return redirect('list_draft_payroll')
+
+# Fitur 3 (View Payslip) untuk cegah IDOR
+@login_required(login_url='login')
+def view_payslip(request, payroll_id):
+    payroll = get_object_or_404(Payroll, payrollId=payroll_id)
+    
+    # Make sure user yg login adalah pemilik slip gaji (atau HR/Finance)
+    if payroll.employee != request.user and request.user.role not in ['HR', 'Finance']:
+        raise PermissionDenied("Anda tidak memiliki akses ke slip gaji karyawan lain.")
+    
+    return render(request, 'payslip.html', {'payroll': payroll})
+
+# List Draft Payroll (utk finance dan HR)
+@login_required(login_url='login')
+def list_draft_payroll(request):
+    # Hny HR dan Finance yang boleh lihat halaman daftar draf ini
+    if request.user.role not in ['HR', 'Finance']:
+        raise PermissionDenied("Anda tidak memiliki akses ke halaman ini.")
+    
+    # Ambil semua data payroll yang masih 'Draft'
+    payrolls = Payroll.objects.filter(status='Draft').order_by('-period')
+    return render(request, 'list_draft_payroll.html', {'payrolls': payrolls})
+
+# Fitur My Payrolls (daftar gaji karyawan)
+@login_required(login_url='login')
+def my_payrolls(request):
+    # Karyawan hny bisa lihat gaji mereka sendiri yang sudah di-approve/dibayar
+    payrolls = Payroll.objects.filter(
+        employee=request.user, 
+        status__in=['Approved', 'Paid']
+    ).order_by('-period')
+    return render(request, 'my_payrolls.html', {'payrolls': payrolls})
+
+# Fitur Update Payroll (TC-CSRF-04j)
+@login_required(login_url='login')
+@user_passes_test(is_hr, login_url='/profil/')
+def update_payroll(request, payroll_id):
+    payroll = get_object_or_404(Payroll, payrollId=payroll_id)
+
+    # Validasi, hanya draf gaji yg blm diapprove yg boleh diedit
+    if payroll.status != 'Draft':
+        messages.error(request, "Hanya draf gaji yang bisa diubah.")
+        return redirect('list_draft_payroll')
+
+    if request.method == 'POST':
+        allowance = float(request.POST.get('allowance', payroll.allowance))
+        deduction = float(request.POST.get('deduction', payroll.deduction))
+
+        # Update nilai
+        payroll.allowance = allowance
+        payroll.deduction = deduction
+        payroll.totalSalary = float(payroll.basicSalary) + allowance - deduction
+        payroll.save()
+
+        # Catat di audit log
+        AuditLog.objects.create(
+            user=request.user,
+            action=f"Mengubah draf gaji untuk {payroll.employee.full_name}"
+        )
+
+        messages.success(request, "Draf gaji berhasil diperbarui.")
+        return redirect('list_draft_payroll')
+
+    return render(request, 'update_payroll.html', {'payroll': payroll})

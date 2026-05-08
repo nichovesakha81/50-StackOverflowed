@@ -2,35 +2,48 @@
 
 ## Deskripsi Aplikasi
 
-Aplikasi HR & Payroll ini adalah suatu aplikasi yang dibuat untuk membantu perusahaan dalam menjalankan berbagai fungsi pengelolaan sumber daya manusia atau yang biasa dilakukan oleh human resource (HR) dan fungsi penggajian secara efisien, aman, dan akurat. Sistem ini bertujuan untuk membuat proses administrasi yang sebelumnya manual menjadi suatu proses yang terintegrasi, cepat, dan otomatis. Dengan adanya aplikasi ini, pihak manajemen dan tim HR dapat memantau data operasional karyawan secara real-time, mengurangi human error dalam perhitungan kompensasi, dan meningkatkan produktivitas perusahaan. Pengembangan aplikasi ini dibagi menjadi lima fitur utama, di mana masing-masing fitur dikembangkan oleh setiap anggota kelompok. Berikut adalah kelima fitur yang telah diimplementasikan : 
+Aplikasi HR & Payroll adalah suatu aplikasi yang dibuat untuk membantu perusahaan dalam menjalankan berbagai fungsi pengelolaan sumber daya manusia yang biasa dilakukan oleh divisi human resource (HR) dan fungsi penggajian secara efisien, aman, dan akurat. Sistem ini bertujuan untuk membuat proses administrasi yang sebelumnya manual menjadi suatu proses yang terintegrasi, cepat, dan otomatis. Dengan adanya aplikasi ini, pihak manajemen dan tim HR dapat memantau data operasional karyawan secara real-time, mengurangi human error dalam perhitungan kompensasi, dan meningkatkan produktivitas perusahaan. Pengembangan aplikasi ini dibagi menjadi lima fitur utama, di mana masing-masing fitur dikembangkan oleh setiap anggota kelompok. Berikut adalah kelima fitur yang telah diimplementasikan : 
 
-1. Manage User Account dan Profil
+1. Fitur Manage User Account dan Profil
 
    Fitur inti untuk melakukan manajemen pengguna, yaitu membuat pengguna baru (create), membaca informasi tentang pengguna (read), mengubah informasi pengguna (update), dan menghapus pengguna (delete) melalui halaman manage-account. Pembuatan akun dan fungsionalitas fitur ini dibatasi secara ketat berdasarkan peran otorisasi (Role-Based Access Control) yang terdiri dari 5 role valid, yaitu Employee, Manager, HR, Finance, dan Admin. Admin adalah orang yang memiliki hak untuk melakukan CRUD dalam data pengguna, sedangkan role lainnya hanya memiliki hak untuk membaca (read) identitas masing-masing melalui fitur profil tanpa mengubah, menambahkan, atau menghapus data apapun. Login dan manage account hanya bisa diakses setelah pengguna melakukan login dengan kredensial masing-masing.
 
-2. Absensi
+2. Fitur Absensi
+    Fitur ini dirancang untuk memfasilitasi dan mengelola pencatatan waktu kehadiran karyawan secara akurat, aman, dan otomatis. Melalui halaman absensi, pengguna dapat melakukan Clock In saat memulai jam kerja dan Clock Out saat mengakhirinya dengan opsi untuk memberikan catatan kehadiran. Untuk menjaga integritas dan validitas data, sistem mengambil basis waktu secara mutlak dari server (server-side timestamp), sehingga menutup celah manipulasi waktu dari sisi perangkat pengguna. Setiap input teks dari karyawan juga diproses menggunakan sanitasi ketat untuk mencegah injeksi skrip berbahaya. Fungsionalitas fitur ini mengadopsi prinsip Role-Based Access Control (RBAC), di mana karyawan (Employee) hanya diizinkan untuk melakukan absensi dan melihat riwayat kehadiran pribadinya sendiri. Di sisi lain, peran Manager memiliki hak akses tambahan untuk meninjau riwayat absensi dari seluruh bawahan di dalam timnya. Seluruh aktivitas pencatatan waktu ini terekam secara permanen di dalam Audit Log dan akan menjadi data sumber yang terintegrasi langsung dengan modul Payroll untuk keperluan kalkulasi kompensasi atau potongan keterlambatan.
    
-3. Payroll
-   
-4. Performance Evaluation
+3. Fitur Payroll
+
+    Fitur Payroll adalah salah satu fitur utama untuk mengelola seluruh siklus penggajian karyawan di dalam sistem. Fitur ini mencakup pembuatan draf gaji berdasarkan gaji pokok dan tunjangan/potongan (Generate), pembaruan data draf (Update), persetujuan pembayaran (Approve), hingga akses pembacaan slip gaji final (View Payslip).
+
+    Pembuatan dan akses fitur ini dibatasi secara ketat berdasarkan Role-Based Access Control (RBAC), prinsip Segregation of Duties (SoD), serta Principle of Least Privilege, di mana:
+        1. HR memiliki hak eksklusif untuk membuat (Generate) dan mengubah (Update) draf gaji karyawan. HR tidak dapat menyetujui draf gaji.
+        2. Finance memiliki hak eksklusif untuk menyetujui (Approve) draf gaji yang berstatus 'Draft'. Berdasarkan prinsip Segregation of Duties (SoD), sistem mendeteksi rekam pembuat draf, sehingga pengguna yang bertindak sebagai pembuat draf (HR) akan diblokir untuk melakukan persetujuan (Approve) terhadap draf buatannya sendiri demi mencegah manipulasi pencairan dana diam-diam.
+        3. Employee/Semua Karyawan hanya memiliki hak baca (Read) untuk melihat riwayat penggajian dan mencetak slip gaji mereka sendiri. Akses ke slip gaji karyawan lain diblokir (tidak akan bisa dilakukan).
+        4. Admin memiliki otoritas penuh pada modul Manage Account untuk melakukan manajemen data pengguna (CRUD), menentukan role setiap akun, serta menetapkan nilai Gaji Pokok (Basic Salary) awal. Namun, sesuai dengan Principle of Least Privilege, Admin tidak memiliki akses ke fitur Payroll (Generate, Update, dan Approve). Hal ini dilakukan untuk mencegah Admin membuat akun fiktif sekaligus mencairkan dana secara sepihak, yang merupakan risiko besar pada integritas finansial sistem.
+        5. Manager memiliki hak akses yang setara dengan Employee. Manager hanya diberikan akses untuk melihat riwayat penggajian dan mengunduh slip gaji miliknya sendiri melalui fitur My Payrolls. Manager tidak memiliki wewenang untuk mencampuri proses kalkulasi atau persetujuan gaji bawahannya pada modul ini, untuk menjaga validitas data yang dikelola oleh departemen HR dan Finance.
+
+    Semua rute (endpoint) di dalam modul ini diwajibkan melewati tahap autentikasi (login) terlebih dahulu.
+
+4. Fitur Performance Evaluation
    
 5. Leave (Manajemen Cuti)
-   
 
-Stack teknologi yang digunakan dalam aplikasi ini menggunakan backend berbasis Python dengan framework Django. Framework Django dipilih karena sifatnya yang robust, mudah digunakan, serta penggunaan arsitektur Model-View-Template yang dapat membuat pengembangan aplikasi menjadi lebih efisien. Dari sisi keamanan, sistem memanfaatkan berbagai fitur bawaan Django, seperti perlindungan otomatis terhadap SQL Injection melalui penggunaan Object-Relational Mapping (ORM), penerapan algoritma kriptografi seperti PBKDF2 untuk memastikan password pengguna tersimpan dalam bentuk hash dan bukan plaintext, serta mekanisme proteksi terhadap serangan Cross-Site Request Forgery (CSRF) melalui penggunaan token pada setiap form. Untuk frontend, digunakan HTML5 dan CSS3 dengan framework Tailwind CSS untuk menghasilkan tampilan antarmuka yang modern, responsif, dan rapi. Pada bagian front end, juga digunakan integrasi JavaScript untuk fitur interaktif seperti modal agar sistem dapat berfungsi dengan optimal. Selain itu, sistem menggunakan database relasional (RDBMS) yang dikelola melalui Django ORM sehingga memudahkan proses pengelolaan data serta migrasi struktur tabel yang berkaitan.
+    Fitur inti untuk pengelolaan pengajuan cuti karyawan, yaitu membuat pengajuan cuti baru (create), melihat riwayat pengajuan cuti (read), melakukan approval atau rejection terhadap pengajuan yang masih berstatus pending (update), serta menghapus pengajuan yang belum diproses (delete). Fitur ini dibatasi berdasarkan peran pengguna agar setiap role hanya dapat melakukan aksi yang sesuai dengan kewenangannya. Setiap role bisa mengajukan cuti dan melihat riwayat pengajuan cuti miliknya pribadi. Employee hanya dapat mengajukan cuti dan melihat riwayat cuti miliknya sendiri, Manager dapat melihat serta memproses pengajuan cuti bawahan dalam timnya, sedangkan HR dapat melihat seluruh pengajuan cuti dan memiliki hak untuk melakukan review dan memproses pengajuan yang masih pending. Setiap pengajuan cuti juga dilengkapi validasi tanggal, sanitasi input alasan cuti, dan proteksi CSRF agar proses pengajuan tetap aman, terstruktur, dan sesuai dengan alur kerja perusahaan.
+
+Stack teknologi yang digunakan dalam aplikasi ini menggunakan backend berbasis Python dengan framework Django. Framework Django dipilih karena sifatnya yang robust, mudah digunakan, serta penggunaan arsitektur Model-View-Template yang dapat membuat pengembangan aplikasi menjadi lebih efisien. Dari sisi keamanan, sistem memanfaatkan berbagai fitur bawaan Django, seperti perlindungan otomatis terhadap SQL Injection melalui penggunaan Object-Relational Mapping (ORM), penerapan algoritma kriptografi seperti PBKDF2 untuk memastikan password pengguna tersimpan dalam bentuk hash dan bukan plaintext, serta mekanisme proteksi terhadap serangan Cross-Site Request Forgery (CSRF) melalui penggunaan token pada setiap form. Untuk frontend, digunakan HTML5 dan CSS3 dengan framework Tailwind CSS untuk menghasilkan tampilan antarmuka yang modern, responsif, dan rapi. Pada bagian frontend, juga digunakan integrasi JavaScript untuk fitur interaktif seperti modal agar sistem dapat berfungsi dengan optimal. Selain itu, sistem menggunakan database relasional (RDBMS) yang dikelola melalui Django ORM sehingga memudahkan proses pengelolaan data serta migrasi struktur tabel yang berkaitan.
 
 ## Implementasi Secure Coding
 Kelima fitur dalam aplikasi telah menerapkan prinsip secure coding untuk memitigasi berbagai ancaman keamanan yang mungkin terjadi, khususnya Code Injection, Broken Authentication, CSRF, dan SQL Injection. Berikut akan dijelaskan mengenai keempat kerentanan yang diidentifikasi berdasarkan referensi Common Weakness Enumeration (CWE), kode sebelum dan sesudah sebagai perbandingan, dan teknik mitigasi yang dilakukan.
 
 ### Code Injection
 
-Serangan ini terjadi ketika aplikasi mengambil input dari pengguna, seperti nama karyawan atau alamat, lalu menampilkannya kembali di halaman web tanpa proses validasi atau sanitasi yang benar. Karena itu, penyerang bisa menyisipkan kode berbahaya, misalnya `<script>alert('XSS')</script>` ke dalam input tersebut. Jika tidak ditangani dengan baik, kode ini akan dijalankan di browser pengguna lain yang membuka halaman tersebut. Hal ini dapat menimbulkan dampak yang cukup serius, seperti pencurian cookie, pengambilalihan sesi (session hijacking), hingga manipulasi tampilan halaman. Kerentanan ini dikenal sebagai Cross-Site Scripting (XSS) dan termasuk dalam CWE-79. Selain itu, kerentanan ini juga berkaitan dengan CWE-94 (Code Injection) yaitu kondisi di mana aplikasi tidak membatasi atau tidak memproses input pengguna dengan aman sehingga memungkinkan adanya penyisipan kode berbahaya. Dalam konteks aplikasi web, hal ini bisa berupa script atau elemen seperti `<iframe>` yang berpotensi dijalankan oleh browser korban. Kedua jenis kerentanan ini sama-sama muncul karena input pengguna tidak ditangani dengan baik sebelum ditampilkan kembali ke pengguna lain.
-
-Berikut akan dijelaskan teknik mitigasi yang digunakan pada masing-masing fitur dan perbandingan snippet kode sebelum (vulnerable) dan sesudah (secure) untuk menunjukkan bagaimana perubahan pada implementasi kode dapat meningkatkan keamanan aplikasi untuk mengatasi kerentanan.
-
 1. Fitur Manage User Account dan Profil
 
-Sebelum
+Serangan ini terjadi ketika aplikasi mengambil input dari pengguna, seperti nama karyawan atau alamat, lalu menampilkannya kembali di halaman web tanpa proses validasi atau sanitasi yang benar. Karena itu, penyerang bisa menyisipkan kode berbahaya, misalnya `<script>alert('XSS')</script>` ke dalam input tersebut. Jika tidak ditangani dengan baik, kode ini akan dijalankan di browser pengguna lain yang membuka halaman tersebut. Hal ini dapat menimbulkan dampak yang cukup serius, seperti pencurian cookie, pengambilalihan sesi (session hijacking), hingga manipulasi tampilan halaman. Kerentanan ini dikenal sebagai Cross-Site Scripting (XSS) dan termasuk dalam CWE-79. Selain itu, kerentanan ini juga berkaitan dengan CWE-94 (Code Injection) yaitu kondisi di mana aplikasi tidak membatasi atau tidak memproses input pengguna dengan aman sehingga memungkinkan adanya penyisipan kode berbahaya. Dalam konteks aplikasi web, hal ini bisa berupa script atau elemen seperti `<iframe>` yang berpotensi dijalankan oleh browser korban. Kedua jenis kerentanan ini sama-sama muncul karena input pengguna tidak ditangani dengan baik sebelum ditampilkan kembali ke pengguna lain.
+
+Contoh Implementasi pada Fitur 1:
+
+Sebelum (Vulnerable)
 ```
 <td class="p-3">
     <p class="font-bold text-slate-800">{{ u.full_name|safe }}</p>
@@ -44,7 +57,7 @@ Sebelum
 </td>
 ```
 
-Sesudah
+Sesudah (Secure)
 ```
 <td class="p-3">
     <p class="font-bold text-slate-800">{{ u.full_name|default:u.username }}</p>
@@ -69,17 +82,183 @@ Sesudah
 
 Teknik mitigasi yang digunakan untuk mencegah serangan Code Injection (CWE-94) adalah dengan memastikan bahwa seluruh input pengguna tidak langsung dirender sebagai HTML atau kode yang dapat dieksekusi oleh browser. Pada implementasi vulnerable (sebelum), input pengguna ditampilkan menggunakan `|safe` yang memaksa browser mengeksekusi tag berbahaya atau dimasukkan secara mentah ke dalam fungsi JavaScript yang memungkinkan penyerang menyisipkan skrip untuk dijalankan di sisi client. Untuk mengatasi celah yang memicu Cross-Site Scripting (CWE-79) ini, sistem menggunakan mekanisme auto-escaping bawaan Django, di mana semua variabel yang ditampilkan dengan {{ }} secara otomatis diubah menjadi bentuk teks biasa (misalnya < menjadi `&lt;`). Selain itu, ketika data dimasukkan ke dalam JavaScript, digunakan filter `|escapejs` agar karakter khusus tidak dapat memecah struktur script. Dengan pendekatan ini, meskipun pengguna memasukkan input berbahaya seperti `<script>` atau `<iframe>`, konten tersebut hanya akan ditampilkan sebagai teks dan tidak akan dieksekusi oleh browser sehingga risiko XSS(CWE-79) dan Code Injection (CWE-94) dapat diminimalkan.
 
+2. Fitur Absensi
+
+i. Penjelasan Vulnerability:
+    Code Injection / Cross-Site Scripting (CWE-79/CWE-94) terjadi ketika aplikasi menerima data yang tidak terpercaya dari pengguna dan mengirimkannya ke klien (browser) web tanpa validasi atau sanitasi yang tepat. Pada kasus fitur Absensi, jika kolom input teks "Keterangan" saat clock in atau clock out menerima karakter mentah tanpa disaring, penyerang dapat menyisipkan script berbahaya. Ketika manajer atau pihak HR membuka halaman riwayat absensi, skrip tersebut akan tereksekusi secara otomatis di browser mereka, yang dapat berujung pada pencurian session cookie atau pengambilan alih akun (Account Takeover).
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur 2: form input keterangan absensi)
+
+Sebelum (Vulnerable)
+    Sistem langsung menyimpan input notes ke database dan menampilkannya di template tanpa sanitasi apapun. Karyawan bisa menyisipkan skrip yang akan dieksekusi di browser Manager.
+```
+# views.py (Vulnerable)
+def clock_in(request):
+    if request.method == 'POST':
+        # Input langsung disimpan tanpa validasi atau sanitasi
+        notes = request.POST.get('notes', '')
+        Attendance.objects.create(
+            employee=request.user,
+            date=date.today(),
+            clock_in=datetime.now(),
+            notes=notes,  # ← XSS payload tersimpan mentah
+        )
+```
+
+Sesudah (Secure)
+    Sistem menerapkan tiga lapis pertahanan: validator di form, sanitasi di model, dan auto-escape di template.
+```
+# models.py (Secure)
+import html, re
+
+def sanitize_text_input(value: str) -> str:
+    # Lapis 1: Hapus <script>...</script> beserta seluruh isinya
+    value = re.sub(
+        r'<script[^>]*>.*?</script>', '',
+        value, flags=re.IGNORECASE | re.DOTALL,
+    )
+    # Lapis 2: Hapus semua tag HTML lainnya (<img>, <iframe>, dsb.)
+    value = re.sub(r'<[^>]+>', '', value)
+    # Lapis 3: Escape karakter HTML yang tersisa (&, <, >, ", ')
+    value = html.escape(value, quote=True)
+    # Lapis 4: Batasi panjang untuk mencegah DoS
+    return value[:500]
+
+def validate_notes(value: str):
+    # Allowlist approach: tolak pola berbahaya sebelum sanitasi
+    dangerous_patterns = [
+        r'<script', r'javascript:', r'on\w+\s*=',
+        r'data:text/html', r'vbscript:', r'expression\(',
+    ]
+    for pattern in dangerous_patterns:
+        if re.search(pattern, value.lower()):
+            raise ValidationError(
+                "Input mengandung karakter atau pola yang tidak diizinkan."
+            )
+
+class Attendance(models.Model):
+    notes = models.TextField(
+        max_length=500,
+        blank=True,
+        default='',
+        validators=[validate_notes],  # ← validator dipasang di field
+    )
+
+    def save(self, *args, **kwargs):
+        if self.notes:
+            # Sanitasi dijalankan setiap kali model disimpan
+            self.notes = sanitize_text_input(self.notes)
+        super().save(*args, **kwargs)
+```
+
+
+3. Fitur Payroll
+
+i. Penjelasan Vulnerability:
+    Code Injection (CWE-94) terjadi ketika sistem menerima input pengguna yang tidak tervalidasi dan mengeksekusinya secara langsung sebagai instruksi program. Pada kasus kalkulasi gaji, jika menggunakan fungsi dynamic execution bawaan bahasa pemrograman (seperti eval() pada Python) untuk menghitung total tunjangan atau potongan dari form, penyerang dapat menyisipkan skrip atau perintah operasi sistem berbahaya yang akan dieksekusi langsung oleh server.
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur 3: fungsi generate payroll)
+
+Sebelum (Vulnerable)
+    Sistem menangkap input string dari form dan mengevaluasinya menggunakan fungsi eval() yang niat awalnya digunakan untuk kalkulasi aritmatika. Namun, karena tidak ada batasan, penyerang dapat menyisipkan string kode Python berbahaya.
+```
+# views.py (Vulnerable)
+def generate_payroll(request):
+    if request.method == 'POST':
+        # Rentan code injection krn mengeksekusi string mentah menjadi kode Python
+        allowance = eval(request.POST.get('allowance'))
+        deduction = eval(request.POST.get('deduction'))
+        # Kalkulasi dilanjutkan...
+```
+
+Sesudah (Secure)
+    Sistem melarang dynamic execution dan memaksa perubahan tipe data (type-casting) secara ketat menjadi float.
+```
+# views.py (Secure)
+@login_required(login_url='login')
+@user_passes_test(is_hr, login_url='/profil/') # if not HR, tidak bisa (403/Redirect)
+def generate_payroll(request):
+    if request.method == 'POST':
+        employee_id = request.POST.get('employee_id')
+        period = request.POST.get('period')
+        allowance = float(request.POST.get('allowance', 0))
+        deduction = float(request.POST.get('deduction', 0))
+
+        # ORM get_object_or_404, agar aman dari SQLi
+        karyawan = get_object_or_404(User, userId=employee_id)
+
+        # Kalkulasi di backend (cegah client-side tampering)
+        total_gaji = float(karyawan.salary) + allowance - deduction
+        # ... (kode dilanjutkan ke pembuatan Payroll)
+```
+iii. Penjelasan Teknik Mitigasi:
+    Sistem akan memblokir penggunaan fungsi dynamic execution seperti eval(). Mitigasi dilakukan dengan menangkap input teks (allowance dan deduction) dan langsung melakukan type-casting spesifik ke tipe data numerik yaitu float(). Melalui mekanisme ini, jika penyerang mencoba menyisipkan skrip kode (misalnya os.system('rm -rf /')), sistem hanya akan melihatnya sebagai string biasa, gagal mengonversinya menjadi angka (menghasilkan ValueError), dan secara otomatis menolak eksekusi manipulasi tersebut.
+
+4. Fitur Performance Evaluation
+
+Contoh Implementasi pada Fitur 4:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
+```
+
+5. Fitur Leave (Manajemen Cuti)
+
+i. Penjelasan Vulnerability:
+    Kerentanan yang terdapat fitur Leave adalah CWE-79 (Cross-Site Scripting) dan CWE-94 (Code Injection). Risiko ini muncul karena field `reason` berisi input bebas dari pengguna dan nilainya akan disimpan lalu ditampilkan kembali pada halaman riwayat, detail review, atau daftar pengajuan. Jika input tersebut tidak dibatasi, penyerang dapat menyisipkan payload seperti `<script>alert('XSS')</script>`, tag HTML berbahaya, atau karakter khusus yang mencoba memanipulasi tampilan halaman. Dalam skenario yang lebih buruk, konten berbahaya itu dapat dieksekusi oleh browser saat data dirender kembali, sehingga berpotensi mencuri sesi pengguna, mengubah konten halaman, atau memancing aksi review yang keliru.
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur Leave: penyimpanan dan penampilan reason)
+
+Sebelum (Vulnerable)
+```
+reason = request.POST.get('reason', '')
+LeaveRequest.objects.create(
+    employee=request.user,
+    start_date=start_date,
+    end_date=end_date,
+    reason=reason,
+)
+```
+
+Sesudah (Secure)
+```
+reason = _sanitize_reason(request.POST.get('reason', ''))
+
+LeaveRequest.objects.create(
+    employee=request.user,
+    start_date=start_date,
+    end_date=end_date,
+    reason=reason,
+)
+
+def _attach_safe_reason(items):
+    for item in items:
+        item.safe_reason = escape(item.reason)
+    return items
+```
+
+iii. Penjelasan Teknik Mitigasi:
+    Mitigasi pada fitur Leave dilakukan dengan dua lapis pengamanan. Pertama, input `reason` dibersihkan di sisi server melalui `_sanitize_reason()` sebelum disimpan ke database. Proses ini menghapus karakter tersembunyi, merapikan spasi, dan mencegah payload berbahaya masuk ke data yang disimpan. Kedua, saat data ditampilkan kembali, fungsi `_attach_safe_reason()` memastikan nilai `reason` selalu dilewatkan ke `escape()` sehingga karakter seperti `<`, `>`, dan tanda kutip tidak dianggap sebagai HTML atau script, melainkan sebagai teks biasa. Dengan pola ini, walaupun pengguna mencoba mengirim payload berbahaya, isi pengajuan cuti hanya akan tampil sebagai string mentah yang aman dibaca di halaman riwayat maupun halaman review.
+
+
 ### Broken Authentication
-
-Serangan ini terjadi ketika aplikasi tidak menangani proses autentikasi dan penyimpanan kata sandi dengan baik. Misalnya, jika password disimpan dalam bentuk teks asli (plaintext) atau menggunakan algoritma hashing yang sudah lemah dan mudah dipecahkan seperti MD5 atau SHA1. Dalam kondisi seperti ini, jika database berhasil diakses oleh pihak yang tidak berwenang, seluruh akun pengguna bisa langsung diambil alih tanpa perlu adanya suatu usaha tambahan. Selain itu, masalah juga bisa muncul jika sistem autentikasi memiliki celah, seperti mekanisme login yang bisa dibypass atau pengelolaan session yang tidak aman sehingga pengguna lain bisa mengakses akun tanpa izin. Kerentanan ini berkaitan dengan beberapa kategori dalam CWE, yaitu  CWE-256 (Plaintext Storage of Password), yaitu kondisi ketika password disimpan dalam bentuk teks asli tanpa perlindungan sehingga sangat mudah disalahgunakan jika database bocor, CWE-916 (Use of Password Hash With Insufficient Computational Effort) yang menunjukkan penggunaan algoritma hashing yang lemah atau terlalu cepat sehingga mudah dipecahkan oleh penyerang, CWE-307 (Improper Restriction of Excessive Authentication Attempts) yaitu ketika sistem tidak membatasi jumlah percobaan login sehingga memungkinkan terjadinya brute force attack, CWE-613 (Insufficient Session Expiration) yang terjadi ketika session pengguna tidak dikelola dengan baik, misalnya tidak diakhiri setelah logout atau dibiarkan aktif terlalu lama sehingga berisiko disalahgunakan oleh pihak lain. Selain itu, juga terdapat CWE-306 (Missing Authentication for Critical Function) yang menggambarkan kondisi di mana fitur penting dalam sistem dapat diakses tanpa proses autentikasi yang memadai dan CWE-204 (Observable Response Discrepancy) yang terjadi ketika aplikasi memberikan respon yang berbeda untuk kondisi login yang berbeda, misalnya "username tidak ditemukan" dan "password salah" sehingga penyerang dapat menebak akun yang valid melalui teknik user enumeration.
-
-Teknik mitigasi yang digunakan untuk menangani Broken Authentication mencakup beberapa lapis keamanan. Pertama, untuk mencegah brute-force attack (CWE-307), sistem mencatat alamat IP pengguna dan membatasi percobaan login maksimal sebanyak lima kali menggunakan sistem cache; jika melebihi batas, akun atau IP akan dikunci sementara selama lima menit. Kedua, sistem tidak menyimpan kata sandi dalam bentuk teks asli, melainkan memanfaatkan fungsi set_password() bawaan Django yang secara otomatis melakukan hashing menggunakan algoritma kuat (seperti PBKDF2) yang ditambahkan dengan salt acak untuk menghindari eksploitasi data (CWE-256, CWE-916). Ketiga, untuk melindungi akses ke halaman sensitif (CWE-306), setiap rute dilindungi dengan decorator @login_required yang memaksa pengguna yang belum terautentikasi untuk kembali ke halaman login. Terakhir, untuk menjaga integritas sesi (CWE-613), saat kata sandi diubah, fungsi update_session_auth_hash() dipanggil untuk memastikan sesi pengguna saat ini tetap valid tanpa merusak token autentikasi.  
-
-Berikut akan dijelaskan teknik mitigasi yang digunakan pada masing-masing fitur dan perbandingan snippet kode sebelum (vulnerable) dan sesudah (secure) untuk menunjukkan bagaimana perubahan pada implementasi kode dapat meningkatkan keamanan aplikasi untuk mengatasi kerentanan.
 
 1. Fitur Manage User Account dan Profil
 
-Sebelum
+Serangan ini terjadi ketika aplikasi tidak menangani proses autentikasi dan penyimpanan kata sandi dengan baik. Misalnya, jika password disimpan dalam bentuk teks asli (plaintext) atau menggunakan algoritma hashing yang sudah lemah dan mudah dipecahkan seperti MD5 atau SHA1. Dalam kondisi seperti ini, jika database berhasil diakses oleh pihak yang tidak berwenang, seluruh akun pengguna bisa langsung diambil alih tanpa perlu adanya suatu usaha tambahan. Selain itu, masalah juga bisa muncul jika sistem autentikasi memiliki celah, seperti mekanisme login yang bisa dibypass atau pengelolaan session yang tidak aman sehingga pengguna lain bisa mengakses akun tanpa izin. Kerentanan ini berkaitan dengan beberapa kategori dalam CWE, yaitu  CWE-256 (Plaintext Storage of Password), yaitu kondisi ketika password disimpan dalam bentuk teks asli tanpa perlindungan sehingga sangat mudah disalahgunakan jika database bocor, CWE-916 (Use of Password Hash With Insufficient Computational Effort) yang menunjukkan penggunaan algoritma hashing yang lemah atau terlalu cepat sehingga mudah dipecahkan oleh penyerang, CWE-307 (Improper Restriction of Excessive Authentication Attempts) yaitu ketika sistem tidak membatasi jumlah percobaan login sehingga memungkinkan terjadinya brute force attack, CWE-613 (Insufficient Session Expiration) yang terjadi ketika session pengguna tidak dikelola dengan baik, misalnya tidak diakhiri setelah logout atau dibiarkan aktif terlalu lama sehingga berisiko disalahgunakan oleh pihak lain. Selain itu, juga terdapat CWE-306 (Missing Authentication for Critical Function) yang menggambarkan kondisi di mana fitur penting dalam sistem dapat diakses tanpa proses autentikasi yang memadai dan CWE-204 (Observable Response Discrepancy) yang terjadi ketika aplikasi memberikan respon yang berbeda untuk kondisi login yang berbeda, misalnya "username tidak ditemukan" dan "password salah" sehingga penyerang dapat menebak akun yang valid melalui teknik user enumeration.
+
+Sebelum (Vulnerable)
 ```
 def create_user(request):
     user = User.objects.create(
@@ -94,7 +273,7 @@ def profile_user(request):
     return render(request, 'profil.html', {'user': user})
 ```
 
-Sesudah
+Sesudah (Secure)
 ```
 # pembatasan brute force pada Login
 cache_key = f'login_attempts_{request.META.get("REMOTE_ADDR")}'
@@ -115,15 +294,129 @@ def profile_user(request):
         update_session_auth_hash(request, user) # agar sesi tidak mati
 ```
 
-Teknik mitigasi yang digunakan untuk menangani Broken Authentication mencakup beberapa lapis keamanan. Pertama, untuk mencegah brute-force attack (CWE-307), sistem mencatat alamat IP pengguna dan membatasi percobaan login maksimal sebanyak lima kali menggunakan sistem cache. Jika melebihi batas, akun atau IP akan dikunci sementara selama lima menit. Kedua, sistem tidak menyimpan kata sandi dalam bentuk teks asli, melainkan memanfaatkan fungsi set_password() bawaan Django yang secara otomatis melakukan hashing menggunakan algoritma kuat, seperti PBKDF2 yang ditambahkan dengan salt acak untuk menghindari eksploitasi data (CWE-256, CWE-916). Ketiga, untuk melindungi akses ke halaman sensitif (CWE-306), setiap rute dilindungi dengan decorator @login_required yang memaksa pengguna yang belum terautentikasi untuk kembali ke halaman login. Terakhir, untuk menjaga integritas sesi (CWE-613), saat kata sandi diubah, fungsi `update_session_auth_hash()` dipanggil untuk memastikan sesi pengguna saat ini tetap valid tanpa merusak token autentikasi.
+Teknik mitigasi yang digunakan untuk menangani Broken Authentication mencakup beberapa lapis keamanan. Pertama, untuk mencegah brute-force attack (CWE-307), sistem mencatat alamat IP pengguna dan membatasi percobaan login maksimal sebanyak lima kali menggunakan sistem cache; jika melebihi batas, akun atau IP akan dikunci sementara selama lima menit. Kedua, sistem tidak menyimpan kata sandi dalam bentuk teks asli, melainkan memanfaatkan fungsi set_password() bawaan Django yang secara otomatis melakukan hashing menggunakan algoritma kuat (seperti PBKDF2) yang ditambahkan dengan salt acak untuk menghindari eksploitasi data (CWE-256, CWE-916). Ketiga, untuk melindungi akses ke halaman sensitif (CWE-306), setiap rute dilindungi dengan decorator @login_required yang memaksa pengguna yang belum terautentikasi untuk kembali ke halaman login. Terakhir, untuk menjaga integritas sesi (CWE-613), saat kata sandi diubah, fungsi update_session_auth_hash() dipanggil untuk memastikan sesi pengguna saat ini tetap valid tanpa merusak token autentikasi.  
+
+2. Fitur Absensi
+
+Contoh Implementasi pada Fitur 2:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
+```
+
+3. Fitur Payroll
+
+i. Penjelasan Vulnerability:
+    Broken Access Control (CWE-285) terjadi ketika sistem gagal membatasi hak akses secara efektif, sehingga pengguna dapat mengeksekusi fungsionalitas yang di luar wewenang atau haknya. Dalam sistem Payroll, vulnerability ini sangat berbahaya terutama jika berujung pada terjadinya vulnerability Insecure Direct Object Reference/IDOR (CWE-639). Pada kasus IDOR, penyerang cukup memanipulasi IDOR (seperti payroll_id pada URL) untuk mengintip informasi gaji sensitif milik karyawan lain tanpa terdeteksi oleh sistem.
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur 3: Payroll - fungsi view_payslip)
+
+Contoh Implementasi pada Fitur 3:
+
+Sebelum (Vulnerable)
+    Pada versi ini, sistem langsung mengambil data payroll dari database hanya bermodalkan ID dari URL. Tidak ada validasi autentikasi (apakah pengguna sudah login) maupun validasi otorisasi kepemilikan objek, sehingga kerentanan IDOR sangat terbuka (karyawan A bisa melihat slip gaji karyawan B hanya dengan menebak/mengubah ID URL).
+```
+# views.py (Vulnerable)
+def view_payslip(request, payroll_id):
+    # Rentan BAC & IDOR krn mengambil data langsung tanpa memvalidasi siapa yang merequest
+    payroll = Payroll.objects.get(payrollId=payroll_id)
+
+    # Data sensitif langsung dirender ke layar
+    return render(request, 'payslip.html', {'payroll': payroll})
+```
+
+Sesudah (Secure)
+    Fungsi diamankan secara berlapis (defense in depth). Sistem memvalidasi status login menggunakan decorator, mengamankan kueri pencarian objek, dan menerapkan pengecekan otorisasi tingkat objek (object-level access control).
+```
+# views.py (Secure)
+@login_required(login_url='login')
+def view_payslip(request, payroll_id):
+    # Mengamankan query agar tidak crash jika ID tidak ditemukan
+    payroll = get_object_or_404(Payroll, payrollId=payroll_id)
+
+    # mitigasi IDOR & BAC dgn validasi kepemilikan objek dan struktur RBAC
+    # Make sure user yg login adalah pemilik slip gaji (atau HR/Finance)
+    if payroll.employee != request.user and request.user.role not in ['HR', 'Finance']:
+        raise PermissionDenied("Anda tidak memiliki akses ke slip gaji karyawan lain.")
+
+    return render(request, 'payslip.html', {'payroll': payroll})
+```
+
+iii. Penjelasan Teknik Mitigasi:
+    Mitigasi diterapkan secara menyeluruh pada level controller (views.py). Pertama, decorator @login_required memastikan hanya pengguna terautentikasi yang dapat mengakses rute ini. Kedua, untuk memitigasi IDOR secara spesifik, sistem menerapkan access control tingkat objek dengan memverifikasi secara langsung relasi data, di mana sistem mengecek apakah pengguna yang sedang meminta request (request.user) adalah pemilik sah dari objek slip gaji tersebut (payroll.employee). Pengecualian hak akses eksklusif hanya diberikan kepada pengguna dengan Role 'HR' atau 'Finance'. Jika evaluasi otorisasi gagal, sistem menolak eksekusi dan memicu exception PermissionDenied yang menghasilkan respons HTTP 403.
+
+4. Fitur Performance Evaluation
+
+Contoh Implementasi pada Fitur 4:
+
+Sebelum (Vulnerable)
+
+```
+To Do
+```
+
+Sesudah (Secure)
+    
+```
+To Do
+```
+
+5. Fitur Leave (Manajemen Cuti)
+
+i. Penjelasan Vulnerability:
+    Kerentanan yang terdapat pada fitur Leave adalah CWE-352 (Cross-Site Request Forgery) serta CWE-306 dan CWE-285/CWE-862 yang berkaitan dengan akses ke fungsi penting tanpa kontrol otorisasi yang cukup. Risiko ini muncul ketika endpoint review, approve, reject, atau delete dapat dipanggil hanya dengan mengetahui URL atau mengirim request POST, tanpa memastikan bahwa permintaan tersebut benar-benar berasal dari user yang sah. Dalam kondisi seperti ini, browser user yang sedang login bisa dipaksa mengirim request berbahaya dari halaman eksternal, atau user yang tidak berwenang dapat mencoba mengubah status pengajuan milik orang lain. Dampaknya cukup serius karena status cuti bisa diubah tanpa persetujuan yang benar, sehingga alur approval perusahaan menjadi tidak valid dan data operasional karyawan bisa dimanipulasi.
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur Leave: update status dan delete request)
+
+Sebelum (Vulnerable)
+```
+def update_leave_status(request, leave_id, action):
+    leave_request = LeaveRequest.objects.get(id=leave_id)
+    leave_request.status = action
+    leave_request.save()
+
+def delete_leave_request(request, leave_id):
+    leave_request = LeaveRequest.objects.get(id=leave_id)
+    leave_request.delete()
+```
+
+Sesudah (Secure)
+```
+@login_required(login_url='login')
+def update_leave_status(request, leave_id, action):
+    if request.method != 'POST':
+        messages.error(request, 'Metode tidak diizinkan.')
+        return redirect('pengajuan_cuti')
+
+    leave_request = get_object_or_404(LeaveRequest, id=leave_id)
+
+    if not (_is_hr(request.user) or (_is_manager(request.user) and leave_request.employee.manager == request.user)):
+        messages.error(request, 'Anda tidak berhak mereview pengajuan ini.')
+        return redirect('pengajuan_cuti')
+
+    if leave_request.status != 'Pending':
+        messages.error(request, 'Pengajuan ini sudah diproses sebelumnya.')
+        return redirect('pengajuan_cuti')
+```
+
+iii. Penjelasan Teknik Mitigasi:
+    Mitigasi pada fitur Leave dilakukan dengan kombinasi autentikasi, pembatasan method, pemeriksaan otorisasi, dan validasi status data. Decorator `@login_required` memastikan hanya user yang sudah login yang bisa mengakses endpoint perubahan data. Lalu, pengecekan `request.method != 'POST'` menolak aksi yang tidak sesuai alur submit form, sehingga request sembarang tidak bisa langsung memodifikasi data. Setelah itu, sistem memverifikasi kepemilikan dan peran pengguna melalui `_is_hr(request.user)` atau `_is_manager(request.user)` dengan relasi ke `leave_request.employee.manager`, sehingga hanya HR atau manager yang benar-benar bertanggung jawab yang dapat memproses pengajuan. Terakhir, pemeriksaan status `Pending` mencegah data yang sudah disetujui atau ditolak diproses ulang. Dengan lapisan ini, request palsu dari luar domain maupun percobaan akses oleh user yang tidak berwenang akan ditolak sebelum perubahan status dijalankan.
 
 ### CSRF (Cross-Site Request Forgery)
 
-Serangan ini terjadi ketika aplikasi tidak bisa membedakan apakah sebuah permintaan benar-benar dikirim oleh pengguna atau dipaksa untuk dikirimkan oleh pihak lain yang bukan pengguna aslinya. Dalam kondisi ini, penyerang bisa memanfaatkan sesi pengguna yang masih aktif atau kondisi pengguna yang sudah login untuk mengirimkan permintaan berbahaya ke server, misalnya mengubah data atau melakukan aksi tertentu tanpa sepengetahuan pengguna. Kerentanan ini termasuk dalam CWE-352, yaitu serangan yang mengeksploitasi kepercayaan aplikasi terhadap sesi pengguna tanpa memastikan keaslian permintaan tersebut.
-
-Berikut akan dijelaskan teknik mitigasi yang digunakan pada masing-masing fitur dan perbandingan snippet kode sebelum (vulnerable) dan sesudah (secure) untuk menunjukkan bagaimana perubahan pada implementasi kode dapat meningkatkan keamanan aplikasi untuk mengatasi kerentanan.
-
 1. Fitur Manage User Account dan Profil
+
+Serangan ini terjadi ketika aplikasi tidak bisa membedakan apakah sebuah permintaan benar-benar dikirim oleh pengguna atau dipaksa untuk dikirimkan oleh pihak lain yang bukan pengguna aslinya. Dalam kondisi ini, penyerang bisa memanfaatkan sesi pengguna yang masih aktif atau kondisi pengguna yang sudah login untuk mengirimkan permintaan berbahaya ke server, misalnya mengubah data atau melakukan aksi tertentu tanpa sepengetahuan pengguna. Kerentanan ini termasuk dalam CWE-352, yaitu serangan yang mengeksploitasi kepercayaan aplikasi terhadap sesi pengguna tanpa memastikan keaslian permintaan tersebut.
 
 Sebelum
 ```
@@ -151,13 +444,90 @@ Sesudah
 
 Teknik mitigasi yang diterapkan untuk mengatasi serangan CSRF adalah dengan menggunakan Synchronizer Token Pattern. Setiap elemen `<form>` dengan metode POST diwajibkan untuk menggunakan tag {% csrf_token %} yang disediakan oleh Django. Tag ini berfungsi untuk menyisipkan input field tersembunyi yang berisi token kriptografis acak yang unik dan terikat secara spesifik dengan sesi pengguna yang sedang aktif. Ketika formulir disubmit, middleware server akan mencocokkan token yang dikirim dari klien dengan token yang tersimpan di sesi server. Apabila token tersebut tidak cocok, tidak valid, atau tidak ada sama sekali, seperti pada kasus ketika penyerang mencoba mengirimkan request dari situs eksternal, maka server akan langsung menolak permintaan tersebut sehingga operasi yang merugikan tidak dapat dieksekusi.
 
+2. Fitur Absensi
+
+3. Fitur Payroll
+
+i. Penjelasan Vulnerability:
+    Cross-Site Request Forgery (CWE-352) adalah vulnerability di mana penyerang memanipulasi browser pengguna yang sudah terautentikasi (misal pada HR yang sedang login) untuk mengirimkan HTTP request palsu ke aplikasi target. Dalam konteks fitur Payroll, jika form tidak dilindungi, penyerang dapat menipu HR untuk mengeklik tautan atau memuat halaman dari situs web eksternal (cross-origin) yang secara diam-diam mengeksekusi form pembuatan draf gaji (Generate Payroll) tanpa sepengetahuan HR tersebut.
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur 3: Payroll - generate_payroll.html)
+
+Sebelum (Vulnerable): 
+    Pada versi ini, form pengiriman data tidak memiliki token CSRF. Ketiadaan token ini menyebabkan server tidak dapat membedakan apakah request POST berasal dari aplikasi internal atau hasil eksekusi paksa dari domain eksternal.
+```
+<form method="POST" action="{% url 'generate_payroll' %}">
+    <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Karyawan</label>
+        <select name="employee_id" required class="w-full border border-gray-300 rounded px-3 py-2">
+            <option value="">-- Pilih Karyawan --</option>
+            </select>
+    </div>
+
+    <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-white font-bold py-2 px-4 rounded transition duration-200">
+        Generate Draft Gaji
+    </button>
+</form>
+```
+
+Sesudah (Secure): 
+    Pada versi yang sudah aman atau secure, form diamankan dengan menyisipkan template tag {% csrf_token %} bawaan Django. CSRF token berfungsi sebagai pengaman web untuk memastikan permintaan (request) yang masuk berasal dari pengguna sah, bukan serangan Cross-Site Request Forgery.
+```
+<form method="POST" action="{% url 'generate_payroll' %}">
+    {% csrf_token %} <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Karyawan</label>
+        <select name="employee_id" required class="w-full border border-gray-300 rounded px-3 py-2">
+            <option value="">-- Pilih Karyawan --</option>
+            </select>
+    </div>
+
+    <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-white font-bold py-2 px-4 rounded transition duration-200">
+        Generate Draft Gaji
+    </button>
+</form>
+```
+
+iii. Penjelasan Teknik Mitigasi:
+    Sistem mencegah serangan CSRF dengan menerapkan pendekatan Synchronizer Token Pattern. Saat tag {% csrf_token %} disematkan pada form, Django akan secara otomatis menyisipkan sebuah elemen <input type="hidden"> yang berisi nilai token unik. Token ini dibuat menggunakan hash kriptografi dan terikat secara spesifik pada session pengguna yang sedang aktif. Saat form POST dikirim, CsrfViewMiddleware di sisi server bertugas untuk mencocokkan token dari form tersebut dengan token yang valid di server. Sebuah situs eksternal penyerang tidak mungkin bisa membaca atau menebak token ini karena terhalang oleh aturan Same-Origin Policy pada browser. Oleh karena itu, apabila ada request berbahaya yang dikirim dari luar domain atau token tidak cocok, server akan langsung menggagalkan permintaan tersebut dan mengembalikan status HTTP 403 Forbidden.
+
+5. Fitur Leave (Manajemen Cuti)
+
+i. Penjelasan Vulnerability:
+    Kerentanan yang relevan pada fitur Leave adalah CWE-352 (Cross-Site Request Forgery). Risiko ini muncul ketika aplikasi menerima request perubahan data hanya berdasarkan status login pengguna, tanpa memastikan bahwa request tersebut benar-benar berasal dari halaman internal aplikasi. Pada fitur cuti, aksi seperti mengirim pengajuan, menghapus data, atau melakukan review pengajuan bisa menjadi target serangan jika form tidak dilindungi token CSRF. Dalam skenario serangan, user yang sedang login dapat diarahkan ke halaman eksternal yang secara diam-diam mengirim request POST ke aplikasi target. Akibatnya, tindakan seperti penghapusan pengajuan atau pengiriman request palsu dapat dijalankan tanpa sepengetahuan user, sehingga integritas data cuti menjadi terganggu.
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur Leave: form pengajuan dan form hapus)
+
+Sebelum (Vulnerable)
+```
+<form method="POST" action="{% url 'delete_leave' leave.id %}">
+    <button type="submit">Hapus</button>
+</form>
+```
+
+Sesudah (Secure)
+```
+<form method="POST" id="leaveForm">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="submit_leave">
+    <button type="submit">Kirim Pengajuan</button>
+</form>
+
+<form id="deleteModalForm" method="POST" action="">
+    {% csrf_token %}
+    <button type="submit">Hapus</button>
+</form>
+```
+
+iii. Penjelasan Teknik Mitigasi:
+    Mitigasi pada fitur Leave dilakukan dengan menerapkan Synchronizer Token Pattern melalui tag `{% csrf_token %}` di setiap form yang melakukan perubahan data. Saat token ini disisipkan, Django otomatis membuat nilai acak yang terikat pada session pengguna aktif dan memverifikasinya lewat CsrfViewMiddleware pada setiap request POST. Jika token tidak tersedia, tidak cocok, atau request dikirim dari situs lain yang tidak memiliki akses ke token tersebut, server akan langsung menolak permintaan dengan respons 403. Dengan mekanisme ini, request palsu yang mencoba memanfaatkan sesi login user tidak dapat mengeksekusi aksi create, delete, maupun review pada pengajuan cuti.
+
 ### SQL/Database Injection
 
-Serangan ini terjadi ketika aplikasi langsung memasukkan input dari pengguna ke dalam query database tanpa adanya pengecekan yang memadai. Biasanya hal ini terjadi karena query dibuat dengan cara menggabungkan string secara langsung atau menggunakan teknik string concatenation. Penyerang bisa saja memanfaatkan celah ini dengan memasukkan karakter atau potongan query tertentu, misalnya ' untuk mengubah maksud dari query tersebut. Akibatnya, query yang seharusnya hanya mengambil data tertentu bisa berubah menjadi mengambil semua data, melewati proses login, atau bahkan mengakses informasi sensitif dari tabel lain. Kondisi seperti ini dikenal sebagai SQL Injection (CWE-89) yaitu ketika input dari pengguna tidak ditangani dengan aman sehingga dapat memengaruhi cara query database dijalankan.
-
-Berikut akan dijelaskan teknik mitigasi yang digunakan pada masing-masing fitur dan perbandingan snippet kode sebelum (vulnerable) dan sesudah (secure) untuk menunjukkan bagaimana perubahan pada implementasi kode dapat meningkatkan keamanan aplikasi untuk mengatasi kerentanan.
-
 1. Fitur Manage User Account dan Profil
+
+Serangan ini terjadi ketika aplikasi langsung memasukkan input dari pengguna ke dalam query database tanpa adanya pengecekan yang memadai. Biasanya hal ini terjadi karena query dibuat dengan cara menggabungkan string secara langsung atau menggunakan teknik string concatenation. Penyerang bisa saja memanfaatkan celah ini dengan memasukkan karakter atau potongan query tertentu, misalnya ' untuk mengubah maksud dari query tersebut. Akibatnya, query yang seharusnya hanya mengambil data tertentu bisa berubah menjadi mengambil semua data, melewati proses login, atau bahkan mengakses informasi sensitif dari tabel lain. Kondisi seperti ini dikenal sebagai SQL Injection (CWE-89) yaitu ketika input dari pengguna tidak ditangani dengan aman sehingga dapat memengaruhi cara query database dijalankan.
 
 Sebelum
 ```
@@ -184,10 +554,91 @@ users = users.filter(Q(full_name__icontains=q) |
 
 Teknik mitigasi yang digunakan untuk serangan SQL Injection adalah dengan menghindari eksekusi perintah SQL secara mentah atau raw SQL strings yang digabungkan dengan input pengguna. Sebagai gantinya, sistem sepenuhnya menggunakan Django Object-Relational Mapping (ORM) untuk berkomunikasi dengan database. Saat melakukan pencarian menggunakan metode `.filter()` yang dikombinasikan dengan objek Q untuk kondisi OR, Django di belakang layar akan secara otomatis mengonversi operasi ini menjadi parameterized queries atau prepared statements. Dengan mekanisme ini, input apapun yang dimasukkan pengguna, termasuk karakter ' atau sintaks operasi SQL berbahaya akan diperlakukan secara ketat sebagai nilai data biasa atau literal data, bukan sebagai instruksi eksekusi sehingga memastikan logika perintah SQL tetap utuh dan aman.
 
+2. Fitur Absensi
+
+3. Fitur Payroll
+
+i. Penjelasan Vulnerability:
+    SQL/Database Injection (CWE-89) adalah jenis vulnerability di mana penyerang dapat memanipulasi parameter (seperti ID dari URL atau input form) untuk mengubah struktur kueri basis data. Jika aplikasi menyusun kueri pembaruan data dengan cara menggabungkan string secara manual, penyerang dapat menyisipkan perintah SQL ilegal untuk memanipulasi nilai database secara sewenang-wenang tanpa terdeteksi.
+    
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur 3: Payroll - fungsi update_payroll)
+
+Sebelum (Vulnerable): 
+    Pembaruan data draf gaji menggunakan eksekusi SQL mentah (raw query) yang digabungkan langsung dengan input ID dan form dari pengguna.
+```
+# views.py (Vulnerable)
+def update_payroll(request, payroll_id):
+    if request.method == 'POST':
+        allowance = request.POST.get('allowance')
+        deduction = request.POST.get('deduction')
+
+        # Rentan SQL Injection krn menyisipkan input langsung ke dalam syntax SQL update
+        cursor.execute(f"UPDATE payroll SET allowance={allowance}, deduction={deduction} WHERE payrollId='{payroll_id}'")
+```
+
+Sesudah (Secure): 
+    Seluruh interaksi pencarian dan pembaruan database diwajibkan menggunakan abstraksi Object-Relational Mapping (ORM) dari Django.
+```
+# views.py (Secure)
+@login_required(login_url='login')
+@user_passes_test(is_hr, login_url='/profil/')
+def update_payroll(request, payroll_id):
+    payroll = get_object_or_404(Payroll, payrollId=payroll_id)
+
+    # Validasi, hanya draf gaji yg blm diapprove yg boleh diedit
+    if payroll.status != 'Draft':
+        messages.error(request, "Hanya draf gaji yang bisa diubah.")
+        return redirect('list_draft_payroll')
+
+    if request.method == 'POST':
+        allowance = float(request.POST.get('allowance', payroll.allowance))
+        deduction = float(request.POST.get('deduction', payroll.deduction))
+
+        # Update nilai
+        payroll.allowance = allowance
+        payroll.deduction = deduction
+        payroll.totalSalary = float(payroll.basicSalary) + allowance - deduction
+        payroll.save()
+        # ... (kode dilanjutkan ke AuditLog)
+```
+
+iii. Penjelasan Teknik Mitigasi:
+    Sistem memitigasi terjadinya manipulasi database dengan melarang penggunaan raw SQL (seperti cursor.execute()). Sebagai gantinya, pencarian dan pembaruan data dialihkan sepenuhnya kepada ORM bawaan Django (get_object_or_404 dan payroll.save()). ORM menggunakan parameterized queries (kueri berparameter), yang memastikan engine SQLite memperlakukan input pengguna (payroll_id, allowance, deduction) murni sebagai nilai parameter data. Karakter khusus SQL (seperti ' atau --) yang mungkin disisipkan penyerang akan disanitasi secara otomatis, sehingga tidak akan pernah dieksekusi sebagai perintah modifikasi basis data.
+
+5. Fitur Leave (Manajemen Cuti)
+
+i. Penjelasan Vulnerability:
+    Kerentanan yang terdapat fitur Leave adalah CWE-89 (SQL Injection). Risiko ini muncul ketika aplikasi menyusun query database secara manual dengan cara menggabungkan string dari input pengguna. Pada fitur cuti, data seperti `request.user.id` atau parameter filter lain sangat berbahaya jika dimasukkan langsung ke dalam query SQL mentah, karena penyerang dapat mencoba menyisipkan karakter khusus atau payload tertentu untuk mengubah logika query. Dampaknya, data pengajuan cuti yang seharusnya hanya menampilkan milik user tertentu bisa berubah menjadi menampilkan data semua karyawan, bahkan pada kondisi tertentu dapat dimanfaatkan untuk memanipulasi isi query dan mengakses informasi sensitif yang tidak semestinya terlihat.
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur Leave: pengambilan data pengajuan cuti)
+
+Sebelum (Vulnerable)
+```
+query = f"SELECT * FROM leave_request WHERE employee_id = {request.user.id}"
+```
+
+Sesudah (Secure)
+```
+personal_requests = list(_base_leave_queryset().filter(employee=request.user))
+team_requests = list(_base_leave_queryset().filter(employee__manager=request.user)) if _is_manager(request.user) else []
+pending_requests = list(_base_leave_queryset().filter(status='Pending'))
+```
+
+iii. Penjelasan Teknik Mitigasi:
+    Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh akses data, bukan raw SQL string yang digabung manual. Query seperti `.filter(employee=request.user)`, `.filter(employee__manager=request.user)`, dan `.filter(status='Pending')` akan diterjemahkan oleh Django menjadi parameterized query di level database, sehingga nilai input diperlakukan sebagai data biasa, bukan bagian dari sintaks SQL. Selain itu, `_base_leave_queryset()` membantu menjaga struktur query tetap konsisten dan efisien melalui `select_related('employee', 'reviewed_by')`, tanpa perlu menulis query mentah yang berisiko. Dengan pendekatan ini, input pengguna tidak dapat mengubah bentuk query, akses data tetap terkontrol, dan risiko SQL Injection pada fitur Leave dapat ditekan secara signifikan.
+
 ## Screenshot Aplikasi
 ![alt text](image/login.png)
 ![alt text](image/profil.png)
 ![alt text](image/manage.png)
+
+![alt text](image/pengajuan_cuti-form.png)
+![alt text](image/pengajuan_cuti-riwayat_pribadi.png)
+![alt text](image/pengajuan_cuti-riwayat_tim.png)
+![alt text](image/pengajuan_cuti-riwayat_semua.png)
+![alt text](image/pengajuan_cuti-approve_reject.png)
 
 ## Hasil Test-Case
 
@@ -203,6 +654,7 @@ Teknik mitigasi yang digunakan untuk serangan SQL Injection adalah dengan menghi
 4. TC-SQLi-04j
 
 5. TC-CI-01
+![alt text](image/ci-01-cuti.png)
 
 6. TC-CI-02
 ![alt text](image/ci-02-pma.png)
