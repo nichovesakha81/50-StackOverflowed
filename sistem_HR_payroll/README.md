@@ -888,5 +888,33 @@ iii. Penjelasan Teknik Mitigasi:
 Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasilan testcase pada unit test yang terdapat di file tests.py pada masing-masing fitur atau aplikasi. Contohnya, pengujian pada main/tests.py yang mencakup fitur manage account dan profil telah menunjukkan bahwa seluruh fungsi berjalan sesuai dengan yang diharapkan.
 
 # Petunjuk Instalasi
+1. Buka repository GitHub berikut: https://github.com/nichovesakha81/TK3-StackOverflowed
+![alt text](image/langkah_instalasi_1.png)
+2. Pada halaman repository, tekan tombol Code berwarna hijau, lalu copy link repository yang tersedia
+3. Buka terminal atau command prompt 
+4. Pindah ke folder tempat project ingin disimpan menggunakan perintah:
+ cd lokasi/folder/yang/diinginkan
+5. Clone repository ke komputer lokal menggunakan perintah:
+git clone https://github.com/nichovesakha81/TK3-StackOverflowed.git
+6. Setelah proses clone selesai, masuk ke folder project:
+  cd TK3-StackOverflowed\sistem_HR_payroll
+  cd sistem_HR_payroll
+7. Buat virtual environment untuk Django dengan memasukkan perintah:
+  python -m venv venv
+8. Aktifkan virtual environment:
+  Windows:
+    venv\Scripts\activate
+  Mac/Linux:
+    source venv/bin/activate
+9. Install seluruh library yang dibutuhkan dari file requirements.txt:
+  pip install -r requirements.txt
+10. Jalankan migrasi database:
+  python manage.py migrate
+11. Jalankan server Django:
+  python manage.py runserver
+12. Setelah server berhasil berjalan, buka browser lalu akses:
+  http://127.0.0.1:8000
+13. Maka, sekarang anda sudah masuk ke dalam landing page aplikasi kami, yaitu halaman login
+![alt text](image/login.png)
 
 # Video Demo dan Penjelasan
