@@ -838,6 +838,13 @@ iii. Penjelasan Teknik Mitigasi:
 ![alt text](image/pengajuan_cuti-riwayat_tim.png)
 ![alt text](image/pengajuan_cuti-riwayat_semua.png)
 ![alt text](image/pengajuan_cuti-approve_reject.png)
+![alt text](image/payroll_generate.png)
+![alt text](image/payroll_approval.png)
+![alt text](image/payroll_update_list.png)
+![alt text](image/payroll_update_form.png)
+![alt text](image/payroll_my_payrolls.png)
+![alt text](image/payroll_payslip_list.png)
+![alt text](image/payroll_payslip_detail.png)
 
 ## Hasil Test-Case
 
