@@ -17,16 +17,13 @@ class ClockInForm(forms.Form):
             ),
         }),
         validators=[validate_notes],
-        help_text='Maksimal 500 karakter. HTML dan script tidak diizinkan.',
     )
 
     def clean_notes(self):
         """Extra cleaning layer untuk field notes."""
         notes = self.cleaned_data.get('notes', '')
         if notes:
-            import re, html
-            # Strip tag HTML
-            notes = re.sub(r'<[^>]+>', '', notes)
+            import html
             # Escape karakter HTML
             notes = html.escape(notes, quote=True)
         return notes

@@ -7,16 +7,19 @@ from django.core.exceptions import ValidationError
 
 
 def sanitize_text_input(value: str) -> str:
-    """
-    [1a, 1b] Sanitasi dan escape semua input teks dari pengguna.
-    - Strip karakter HTML/script berbahaya
-    - Escape karakter khusus HTML
-    - Gunakan allowlist approach untuk karakter yang diizinkan
-    """
     if not value:
         return value
 
-    # Hapus semua tag HTML terlebih dahulu (termasuk <script>, <img onerror=...>, dsb.)
+    # Hapus <script>...</script> beserta isi di dalamnya
+    # (tanpa ini, 'alert(...)' masih tersisa setelah strip tag)
+    value = re.sub(
+        r'<script[^>]*>.*?</script>',
+        '',
+        value,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+
+    # Hapus tag HTML lainnya (<img>, <iframe>, <a>, dsb.)
     value = re.sub(r'<[^>]+>', '', value)
 
     # Escape karakter HTML yang tersisa (&, <, >, ", ')
@@ -37,10 +40,10 @@ def validate_notes(value: str):
     dangerous_patterns = [
         r'<script',
         r'javascript:',
-        r'on\w+\s*=',       # onclick=, onerror=, dsb.
+        r'on\w+\s*=',
         r'data:text/html',
         r'vbscript:',
-        r'expression\(',    # CSS expression injection
+        r'expression\(',
     ]
     lower_value = value.lower()
     for pattern in dangerous_patterns:
@@ -51,7 +54,6 @@ def validate_notes(value: str):
 
 
 class Attendance(models.Model):
-
     STATUS_CHOICES = [
         ('present', 'Hadir'),
         ('late', 'Terlambat'),
@@ -64,14 +66,9 @@ class Attendance(models.Model):
         on_delete=models.CASCADE,
         related_name='attendances',
     )
-    date = models.DateField()  # Di-set otomatis server-side di view
-
-    # [Input Validation] Kedua field ini TIDAK boleh diisi dari form/client.
-    # Di-set hanya via server menggunakan timezone.now() di view.
+    date = models.DateField()
     clock_in = models.DateTimeField(null=True, blank=True)
     clock_out = models.DateTimeField(null=True, blank=True)
-
-    # [1a, 1b] Field notes wajib disanitasi sebelum disimpan
     notes = models.TextField(
         max_length=500,
         blank=True,
@@ -89,7 +86,6 @@ class Attendance(models.Model):
 
     class Meta:
         ordering = ['-date', '-clock_in']
-        # Satu karyawan hanya bisa punya satu record absensi per hari
         unique_together = [('employee', 'date')]
         verbose_name = 'Absensi'
         verbose_name_plural = 'Absensi'
@@ -101,7 +97,6 @@ class Attendance(models.Model):
 
         # Tentukan status berdasarkan jam clock_in (server-side logic)
         if self.clock_in and self.status not in ('leave', 'absent'):
-            # Jam masuk > 09:00 dianggap terlambat
             if self.clock_in.hour >= 9 and self.clock_in.minute > 0:
                 self.status = 'late'
             else:
@@ -110,7 +105,6 @@ class Attendance(models.Model):
         super().save(*args, **kwargs)
 
     def clean(self):
-        # Validasi: clock_out harus setelah clock_in
         if self.clock_in and self.clock_out:
             if self.clock_out <= self.clock_in:
                 raise ValidationError(

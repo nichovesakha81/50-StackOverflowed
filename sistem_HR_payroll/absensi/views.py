@@ -202,10 +202,13 @@ def attendance_list(request):
 
     # ORM: tidak ada raw SQL
     if user.role == 'Manager':
-        # Manager hanya lihat bawahannya sendiri
-        base_qs = Attendance.objects.filter(
-            employee__manager=user
-        )
+    # Tarik semua data dulu, lalu saring aman di memori Python
+        all_qs = Attendance.objects.select_related('employee').all()
+        allowed_ids = [
+            att.id for att in all_qs 
+            if getattr(att.employee, 'manager', None) == user
+        ]
+        base_qs = Attendance.objects.filter(id__in=allowed_ids)
     else:
         # HR & Admin lihat semua
         base_qs = Attendance.objects.all()
@@ -223,7 +226,7 @@ def attendance_list(request):
         if status:
             base_qs = base_qs.filter(status=status)
 
-    attendances = base_qs.select_related('employee').order_by('-date', 'employee__full_name')
+    attendances = base_qs.select_related('employee').order_by('-date')
 
     return render(request, 'absensi/attendance_list.html', {
         'attendances': attendances,
@@ -253,7 +256,7 @@ def attendance_detail(request, pk):
     attendance = get_object_or_404(Attendance, pk=pk)
 
     # Manager tidak boleh lihat karyawan di luar timnya
-    if user.role == 'Manager' and attendance.employee.manager != user:
+    if user.role == 'Manager' and getattr(attendance.employee, 'manager', None) != user:
         return HttpResponseForbidden(
             "Anda tidak memiliki izin untuk melihat data ini."
         )
