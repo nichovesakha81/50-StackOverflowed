@@ -828,7 +828,11 @@ iii. Penjelasan Teknik Mitigasi:
 ![alt text](image/login.png)
 ![alt text](image/profil.png)
 ![alt text](image/manage.png)
-
+![alt text](image/performance_list.png)
+![alt text](image/performance_create.png)
+![alt text](image/performance_detail.png)
+![alt text](image/performance_edit.png)
+![alt text](image/performance_delete.png)
 ![alt text](image/pengajuan_cuti-form.png)
 ![alt text](image/pengajuan_cuti-riwayat_pribadi.png)
 ![alt text](image/pengajuan_cuti-riwayat_tim.png)
