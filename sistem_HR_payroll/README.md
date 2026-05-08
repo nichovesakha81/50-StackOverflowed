@@ -28,7 +28,7 @@ Aplikasi HR & Payroll adalah suatu aplikasi yang dibuat untuk membantu perusahaa
    
 5. Leave (Manajemen Cuti)
 
-    Fitur inti untuk pengelolaan pengajuan cuti karyawan, yaitu membuat pengajuan cuti baru (create), melihat riwayat pengajuan cuti (read), melakukan approval atau rejection terhadap pengajuan yang masih berstatus pending (update), serta menghapus pengajuan yang belum diproses (delete). Fitur ini dibatasi berdasarkan peran pengguna agar hanya pihak yang berwenang yang dapat melakukan aksi tertentu. Employee hanya dapat mengajukan cuti dan melihat riwayat cuti miliknya sendiri, Manager dapat melihat serta memproses pengajuan cuti bawahan dalam timnya, sedangkan HR dapat melihat seluruh pengajuan cuti dan memiliki hak untuk melakukan review maupun penghapusan pengajuan yang masih pending. Setiap pengajuan cuti juga dilengkapi validasi tanggal, sanitasi input alasan cuti, dan proteksi CSRF agar proses pengajuan tetap aman, terstruktur, dan sesuai dengan alur kerja perusahaan.
+    Fitur inti untuk pengelolaan pengajuan cuti karyawan, yaitu membuat pengajuan cuti baru (create), melihat riwayat pengajuan cuti (read), melakukan approval atau rejection terhadap pengajuan yang masih berstatus pending (update), serta menghapus pengajuan yang belum diproses (delete). Fitur ini dibatasi berdasarkan peran pengguna agar setiap role hanya dapat melakukan aksi yang sesuai dengan kewenangannya. Setiap role bisa mengajukan cuti dan melihat riwayat pengajuan cuti miliknya pribadi. Employee hanya dapat mengajukan cuti dan melihat riwayat cuti miliknya sendiri, Manager dapat melihat serta memproses pengajuan cuti bawahan dalam timnya, sedangkan HR dapat melihat seluruh pengajuan cuti dan memiliki hak untuk melakukan review dan memproses pengajuan yang masih pending. Setiap pengajuan cuti juga dilengkapi validasi tanggal, sanitasi input alasan cuti, dan proteksi CSRF agar proses pengajuan tetap aman, terstruktur, dan sesuai dengan alur kerja perusahaan.
 
 Stack teknologi yang digunakan dalam aplikasi ini menggunakan backend berbasis Python dengan framework Django. Framework Django dipilih karena sifatnya yang robust, mudah digunakan, serta penggunaan arsitektur Model-View-Template yang dapat membuat pengembangan aplikasi menjadi lebih efisien. Dari sisi keamanan, sistem memanfaatkan berbagai fitur bawaan Django, seperti perlindungan otomatis terhadap SQL Injection melalui penggunaan Object-Relational Mapping (ORM), penerapan algoritma kriptografi seperti PBKDF2 untuk memastikan password pengguna tersimpan dalam bentuk hash dan bukan plaintext, serta mekanisme proteksi terhadap serangan Cross-Site Request Forgery (CSRF) melalui penggunaan token pada setiap form. Untuk frontend, digunakan HTML5 dan CSS3 dengan framework Tailwind CSS untuk menghasilkan tampilan antarmuka yang modern, responsif, dan rapi. Pada bagian frontend, juga digunakan integrasi JavaScript untuk fitur interaktif seperti modal agar sistem dapat berfungsi dengan optimal. Selain itu, sistem menggunakan database relasional (RDBMS) yang dikelola melalui Django ORM sehingga memudahkan proses pengelolaan data serta migrasi struktur tabel yang berkaitan.
 
@@ -214,9 +214,13 @@ To Do
 
 5. Fitur Leave (Manajemen Cuti)
 
-Kerentanan yang relevan adalah CWE-79 (Cross-Site Scripting) dan CWE-94 (Code Injection). Pada fitur cuti, input yang paling berisiko adalah reason karena nilai tersebut akan ditampilkan kembali di halaman riwayat dan review.
+i. Penjelasan Vulnerability:
+    Kerentanan yang terdapat fitur Leave adalah CWE-79 (Cross-Site Scripting) dan CWE-94 (Code Injection). Risiko ini muncul karena field `reason` berisi input bebas dari pengguna dan nilainya akan disimpan lalu ditampilkan kembali pada halaman riwayat, detail review, atau daftar pengajuan. Jika input tersebut tidak dibatasi, penyerang dapat menyisipkan payload seperti `<script>alert('XSS')</script>`, tag HTML berbahaya, atau karakter khusus yang mencoba memanipulasi tampilan halaman. Dalam skenario yang lebih buruk, konten berbahaya itu dapat dieksekusi oleh browser saat data dirender kembali, sehingga berpotensi mencuri sesi pengguna, mengubah konten halaman, atau memancing aksi review yang keliru.
 
-Sebelum
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur Leave: penyimpanan dan penampilan reason)
+
+Sebelum (Vulnerable)
 ```
 reason = request.POST.get('reason', '')
 LeaveRequest.objects.create(
@@ -227,7 +231,7 @@ LeaveRequest.objects.create(
 )
 ```
 
-Sesudah
+Sesudah (Secure)
 ```
 reason = _sanitize_reason(request.POST.get('reason', ''))
 
@@ -244,7 +248,8 @@ def _attach_safe_reason(items):
     return items
 ```
 
-Teknik mitigasi yang digunakan pada fitur Leave untuk mencegah Code Injection dan XSS (CWE-79 serta CWE-94) adalah dengan melakukan sanitasi input di sisi server sebelum data disimpan ke database, lalu melakukan escaping kembali ketika data ditampilkan di halaman riwayat atau review. Fungsi `_sanitize_reason()` menghapus null byte dan spasi berlebih sehingga input tidak bisa disisipkan dengan karakter tersembunyi yang berbahaya, sedangkan `_attach_safe_reason()` memastikan seluruh isi `reason` yang dipakai di template sudah di-escape menggunakan `escape()`. Dengan alur ini, walaupun pengguna memasukkan payload seperti `<script>alert('XSS')</script>` atau elemen HTML lain, nilai tersebut hanya diperlakukan sebagai teks biasa dan tidak akan dijalankan oleh browser saat halaman dibuka.
+iii. Penjelasan Teknik Mitigasi:
+    Mitigasi pada fitur Leave dilakukan dengan dua lapis pengamanan. Pertama, input `reason` dibersihkan di sisi server melalui `_sanitize_reason()` sebelum disimpan ke database. Proses ini menghapus karakter tersembunyi, merapikan spasi, dan mencegah payload berbahaya masuk ke data yang disimpan. Kedua, saat data ditampilkan kembali, fungsi `_attach_safe_reason()` memastikan nilai `reason` selalu dilewatkan ke `escape()` sehingga karakter seperti `<`, `>`, dan tanda kutip tidak dianggap sebagai HTML atau script, melainkan sebagai teks biasa. Dengan pola ini, walaupun pengguna mencoba mengirim payload berbahaya, isi pengajuan cuti hanya akan tampil sebagai string mentah yang aman dibaca di halaman riwayat maupun halaman review.
 
 
 ### Broken Authentication
@@ -367,9 +372,13 @@ To Do
 
 5. Fitur Leave (Manajemen Cuti)
 
-Kerentanan yang relevan adalah CWE-306 (Missing Authentication for Critical Function) dan CWE-285/CWE-862 (Improper Authorization). Pada fitur cuti, aksi review dan hapus hanya boleh dilakukan oleh user yang memang berwenang.
+i. Penjelasan Vulnerability:
+    Kerentanan yang terdapat pada fitur Leave adalah CWE-352 (Cross-Site Request Forgery) serta CWE-306 dan CWE-285/CWE-862 yang berkaitan dengan akses ke fungsi penting tanpa kontrol otorisasi yang cukup. Risiko ini muncul ketika endpoint review, approve, reject, atau delete dapat dipanggil hanya dengan mengetahui URL atau mengirim request POST, tanpa memastikan bahwa permintaan tersebut benar-benar berasal dari user yang sah. Dalam kondisi seperti ini, browser user yang sedang login bisa dipaksa mengirim request berbahaya dari halaman eksternal, atau user yang tidak berwenang dapat mencoba mengubah status pengajuan milik orang lain. Dampaknya cukup serius karena status cuti bisa diubah tanpa persetujuan yang benar, sehingga alur approval perusahaan menjadi tidak valid dan data operasional karyawan bisa dimanipulasi.
 
-Sebelum
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur Leave: update status dan delete request)
+
+Sebelum (Vulnerable)
 ```
 def update_leave_status(request, leave_id, action):
     leave_request = LeaveRequest.objects.get(id=leave_id)
@@ -381,13 +390,15 @@ def delete_leave_request(request, leave_id):
     leave_request.delete()
 ```
 
-Sesudah
+Sesudah (Secure)
 ```
 @login_required(login_url='login')
 def update_leave_status(request, leave_id, action):
     if request.method != 'POST':
         messages.error(request, 'Metode tidak diizinkan.')
         return redirect('pengajuan_cuti')
+
+    leave_request = get_object_or_404(LeaveRequest, id=leave_id)
 
     if not (_is_hr(request.user) or (_is_manager(request.user) and leave_request.employee.manager == request.user)):
         messages.error(request, 'Anda tidak berhak mereview pengajuan ini.')
@@ -398,7 +409,8 @@ def update_leave_status(request, leave_id, action):
         return redirect('pengajuan_cuti')
 ```
 
-Teknik mitigasi yang digunakan untuk mengatasi Broken Authentication dan Improper Authorization pada fitur Leave (CWE-306, CWE-285, dan CWE-862) adalah dengan menutup seluruh endpoint perubahan status menggunakan `@login_required`, lalu menambahkan pengecekan role dan kepemilikan data sebelum aksi approve atau reject dijalankan. Artinya, meskipun seseorang mengetahui URL review, ia tetap tidak bisa mengubah status jika bukan HR atau Manager yang memang bertanggung jawab atas karyawan tersebut. Selain itu, sistem juga hanya mengizinkan pengubahan data ketika status pengajuan masih `Pending`, sehingga data yang sudah diproses tidak bisa dipaksa berubah lagi. Kombinasi pembatasan method, role check, ownership check, dan status check ini membuat aksi review hanya bisa dilakukan oleh pihak yang sah dan sesuai alur bisnis yang ditentukan.
+iii. Penjelasan Teknik Mitigasi:
+    Mitigasi pada fitur Leave dilakukan dengan kombinasi autentikasi, pembatasan method, pemeriksaan otorisasi, dan validasi status data. Decorator `@login_required` memastikan hanya user yang sudah login yang bisa mengakses endpoint perubahan data. Lalu, pengecekan `request.method != 'POST'` menolak aksi yang tidak sesuai alur submit form, sehingga request sembarang tidak bisa langsung memodifikasi data. Setelah itu, sistem memverifikasi kepemilikan dan peran pengguna melalui `_is_hr(request.user)` atau `_is_manager(request.user)` dengan relasi ke `leave_request.employee.manager`, sehingga hanya HR atau manager yang benar-benar bertanggung jawab yang dapat memproses pengajuan. Terakhir, pemeriksaan status `Pending` mencegah data yang sudah disetujui atau ditolak diproses ulang. Dengan lapisan ini, request palsu dari luar domain maupun percobaan akses oleh user yang tidak berwenang akan ditolak sebelum perubahan status dijalankan.
 
 ### CSRF (Cross-Site Request Forgery)
 
@@ -481,16 +493,20 @@ iii. Penjelasan Teknik Mitigasi:
 
 5. Fitur Leave (Manajemen Cuti)
 
-Kerentanan yang relevan adalah CWE-352 (Cross-Site Request Forgery). Semua aksi yang mengubah data pada fitur cuti dilakukan melalui POST dan wajib membawa token CSRF.
+i. Penjelasan Vulnerability:
+    Kerentanan yang relevan pada fitur Leave adalah CWE-352 (Cross-Site Request Forgery). Risiko ini muncul ketika aplikasi menerima request perubahan data hanya berdasarkan status login pengguna, tanpa memastikan bahwa request tersebut benar-benar berasal dari halaman internal aplikasi. Pada fitur cuti, aksi seperti mengirim pengajuan, menghapus data, atau melakukan review pengajuan bisa menjadi target serangan jika form tidak dilindungi token CSRF. Dalam skenario serangan, user yang sedang login dapat diarahkan ke halaman eksternal yang secara diam-diam mengirim request POST ke aplikasi target. Akibatnya, tindakan seperti penghapusan pengajuan atau pengiriman request palsu dapat dijalankan tanpa sepengetahuan user, sehingga integritas data cuti menjadi terganggu.
 
-Sebelum
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur Leave: form pengajuan dan form hapus)
+
+Sebelum (Vulnerable)
 ```
 <form method="POST" action="{% url 'delete_leave' leave.id %}">
     <button type="submit">Hapus</button>
 </form>
 ```
 
-Sesudah
+Sesudah (Secure)
 ```
 <form method="POST" id="leaveForm">
     {% csrf_token %}
@@ -504,7 +520,8 @@ Sesudah
 </form>
 ```
 
-Teknik mitigasi yang digunakan untuk mencegah CSRF (CWE-352) pada fitur Leave adalah dengan mewajibkan token CSRF di setiap form yang mengubah data, baik pada form pengajuan cuti maupun form hapus yang muncul di modal konfirmasi. Token ini dibuat dan diverifikasi otomatis oleh Django sehingga setiap request POST harus membawa token yang cocok dengan sesi pengguna aktif. Jika request dikirim dari halaman eksternal, token tidak ada, atau token sengaja dipalsukan, middleware Django akan langsung menolak permintaan tersebut sebelum aksi create, delete, atau review dijalankan. Dengan cara ini, permintaan berbahaya yang memanfaatkan sesi login user tidak dapat mengeksekusi perubahan data pada pengajuan cuti.
+iii. Penjelasan Teknik Mitigasi:
+    Mitigasi pada fitur Leave dilakukan dengan menerapkan Synchronizer Token Pattern melalui tag `{% csrf_token %}` di setiap form yang melakukan perubahan data. Saat token ini disisipkan, Django otomatis membuat nilai acak yang terikat pada session pengguna aktif dan memverifikasinya lewat CsrfViewMiddleware pada setiap request POST. Jika token tidak tersedia, tidak cocok, atau request dikirim dari situs lain yang tidak memiliki akses ke token tersebut, server akan langsung menolak permintaan dengan respons 403. Dengan mekanisme ini, request palsu yang mencoba memanfaatkan sesi login user tidak dapat mengeksekusi aksi create, delete, maupun review pada pengajuan cuti.
 
 ### SQL/Database Injection
 
@@ -591,21 +608,26 @@ iii. Penjelasan Teknik Mitigasi:
 
 5. Fitur Leave (Manajemen Cuti)
 
-Kerentanan yang relevan adalah CWE-89 (SQL Injection). Pada fitur cuti, seluruh akses data dibuat lewat Django ORM, bukan raw SQL string.
+i. Penjelasan Vulnerability:
+    Kerentanan yang terdapat fitur Leave adalah CWE-89 (SQL Injection). Risiko ini muncul ketika aplikasi menyusun query database secara manual dengan cara menggabungkan string dari input pengguna. Pada fitur cuti, data seperti `request.user.id` atau parameter filter lain sangat berbahaya jika dimasukkan langsung ke dalam query SQL mentah, karena penyerang dapat mencoba menyisipkan karakter khusus atau payload tertentu untuk mengubah logika query. Dampaknya, data pengajuan cuti yang seharusnya hanya menampilkan milik user tertentu bisa berubah menjadi menampilkan data semua karyawan, bahkan pada kondisi tertentu dapat dimanfaatkan untuk memanipulasi isi query dan mengakses informasi sensitif yang tidak semestinya terlihat.
 
-Sebelum
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur Leave: pengambilan data pengajuan cuti)
+
+Sebelum (Vulnerable)
 ```
 query = f"SELECT * FROM leave_request WHERE employee_id = {request.user.id}"
 ```
 
-Sesudah
+Sesudah (Secure)
 ```
 personal_requests = list(_base_leave_queryset().filter(employee=request.user))
 team_requests = list(_base_leave_queryset().filter(employee__manager=request.user)) if _is_manager(request.user) else []
 pending_requests = list(_base_leave_queryset().filter(status='Pending'))
 ```
 
-Teknik mitigasi yang digunakan untuk mencegah SQL Injection (CWE-89) pada fitur Leave adalah dengan menggunakan Django ORM untuk seluruh akses data, bukan raw SQL string yang digabung secara manual. Query seperti `.filter(employee=request.user)` dan `.filter(status='Pending')` diterjemahkan oleh Django menjadi parameterized query di level database, sehingga nilai dari user tidak pernah diperlakukan sebagai bagian dari sintaks SQL. Selain itu, penggunaan `_base_leave_queryset()` dengan `select_related('employee', 'reviewed_by')` membantu mengambil relasi data secara efisien tanpa membuka celah penyusunan query mentah. Dengan pendekatan ini, data pengajuan cuti tetap aman, query tetap terstruktur, dan input pengguna tidak bisa mengubah logika perintah database.
+iii. Penjelasan Teknik Mitigasi:
+    Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh akses data, bukan raw SQL string yang digabung manual. Query seperti `.filter(employee=request.user)`, `.filter(employee__manager=request.user)`, dan `.filter(status='Pending')` akan diterjemahkan oleh Django menjadi parameterized query di level database, sehingga nilai input diperlakukan sebagai data biasa, bukan bagian dari sintaks SQL. Selain itu, `_base_leave_queryset()` membantu menjaga struktur query tetap konsisten dan efisien melalui `select_related('employee', 'reviewed_by')`, tanpa perlu menulis query mentah yang berisiko. Dengan pendekatan ini, input pengguna tidak dapat mengubah bentuk query, akses data tetap terkontrol, dan risiko SQL Injection pada fitur Leave dapat ditekan secara signifikan.
 
 ## Screenshot Aplikasi
 ![alt text](image/login.png)
