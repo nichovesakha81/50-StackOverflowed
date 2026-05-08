@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     'main',
     'pengajuan_cuti',
     'absensi',
+    'performance',
 ]
 
 MIDDLEWARE = [
