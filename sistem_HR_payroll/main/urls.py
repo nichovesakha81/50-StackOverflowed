@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from . import views
 
 urlpatterns = [
@@ -8,6 +8,7 @@ urlpatterns = [
     path('profil/', views.profile_user, name='profil'),
     path('edit-user/', views.edit_user, name='edit_user'),
     path('delete-user/', views.delete_user, name='delete_user'),
+    path('performance/', include('performance.urls')),
     path('payroll/generate/', views.generate_payroll, name='generate_payroll'),
     path('payroll/approval/', views.list_draft_payroll, name='list_draft_payroll'),
     path('payroll/approve/<uuid:payroll_id>/', views.approve_payroll, name='approve_payroll'),
