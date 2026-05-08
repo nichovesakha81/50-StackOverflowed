@@ -841,53 +841,64 @@ iii. Penjelasan Teknik Mitigasi:
 
 ## Hasil Test-Case
 
-1. TC-SQLi-01
+1. TC-SQLi-01  
 ![alt text](image/sqli-01-pma.png)
 
-2. TC-SQLi-02
+2. TC-SQLi-02  
 ![alt text](image/sqli-02-pma.png)
+![alt text](image/sqli-02-performance.png)
 
-3. TC-SQLi-03
+3. TC-SQLi-03  
 ![alt text](image/sqli-03-pma.png)
+![alt text](image/sqli-03-performance.png)
 
-4. TC-SQLi-04j
+4. TC-SQLi-04j  
+![alt text](image/sqli-04-performance.png)
 
-5. TC-CI-01
+5. TC-CI-01  
 ![alt text](image/ci-01-cuti.png)
+![alt text](image/ci-01-performance.png)
 
-6. TC-CI-02
+6. TC-CI-02  
 ![alt text](image/ci-02-pma.png)
+![alt text](image/ci-02-performance.png)
 
-7. TC-CI-03
+7. TC-CI-03  
 ![alt text](image/ci-03-pma.png)
+![alt text](image/ci-03-performance.png)
 
-8. TC-CI-04j
+8. TC-CI-04j  
 ![alt text](image/ci-04-pma.png)
+![alt text](image/ci-04-performance.png)
 
-9. TC-BA-01
+9. TC-BA-01  
 ![alt text](image/ba-01-pma.png)
 
-10. TC-BA-02
+10. TC-BA-02  
 ![alt text](image/ba-02-pma.png)
 
-11. TC-BA-03
+11. TC-BA-03  
 ![alt text](image/ba-03-pma.png)
 
-12. TC-BA-04
+12. TC-BA-04  
 ![alt text](image/ba-04-pma.png)
+![alt text](image/ba-04-performance.png)
 
-13. TC-BA-05
+13. TC-BA-05  
 ![alt text](image/ba-05-pma.png)
 
-14. TC-CSRF-01
+14. TC-CSRF-01  
 ![alt text](image/csrf-01-pma.png)
+![alt text](image/csrf-01-performance.png)
 
-15. TC-CSRF-02
+15. TC-CSRF-02  
 ![alt text](image/csrf-02-pma.png)
+![alt text](image/csrf-02-performance.png)
 
-16. TC-CSRF-03
+16. TC-CSRF-03  
 
-17. TC-CSRF-04j
+17. TC-CSRF-04j  
+![alt text](image/csrf-04-performance.png)
 
 Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasilan testcase pada unit test yang terdapat di file tests.py pada masing-masing fitur atau aplikasi. Contohnya, pengujian pada main/tests.py yang mencakup fitur manage account dan profil telah menunjukkan bahwa seluruh fungsi berjalan sesuai dengan yang diharapkan.
 
