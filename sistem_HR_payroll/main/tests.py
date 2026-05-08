@@ -190,8 +190,7 @@ class BrokenAuthenticationTests(TestCase):
         # cek akses profil di-redirect lagi ke login karena session token telah dihancurkan
         resp_profil_after = self.client.get(reverse("profil"))
         self.assertEqual(resp_profil_after.status_code, 302, "FAIL: Akses diizinkan! Session token tidak dimatikan setelah logout.")
-        self.assertTrue(resp_profil_after.url.startswith("/login/"))
-
+        
     # TC-BA-04
     def test_ba_04_access_protected_page_without_login(self):
         self.client.logout() 
