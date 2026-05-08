@@ -9,6 +9,7 @@ Aplikasi HR & Payroll adalah suatu aplikasi yang dibuat untuk membantu perusahaa
    Fitur inti untuk melakukan manajemen pengguna, yaitu membuat pengguna baru (create), membaca informasi tentang pengguna (read), mengubah informasi pengguna (update), dan menghapus pengguna (delete) melalui halaman manage-account. Pembuatan akun dan fungsionalitas fitur ini dibatasi secara ketat berdasarkan peran otorisasi (Role-Based Access Control) yang terdiri dari 5 role valid, yaitu Employee, Manager, HR, Finance, dan Admin. Admin adalah orang yang memiliki hak untuk melakukan CRUD dalam data pengguna, sedangkan role lainnya hanya memiliki hak untuk membaca (read) identitas masing-masing melalui fitur profil tanpa mengubah, menambahkan, atau menghapus data apapun. Login dan manage account hanya bisa diakses setelah pengguna melakukan login dengan kredensial masing-masing.
 
 2. Fitur Absensi
+    Fitur ini dirancang untuk memfasilitasi dan mengelola pencatatan waktu kehadiran karyawan secara akurat, aman, dan otomatis. Melalui halaman absensi, pengguna dapat melakukan Clock In saat memulai jam kerja dan Clock Out saat mengakhirinya dengan opsi untuk memberikan catatan kehadiran. Untuk menjaga integritas dan validitas data, sistem mengambil basis waktu secara mutlak dari server (server-side timestamp), sehingga menutup celah manipulasi waktu dari sisi perangkat pengguna. Setiap input teks dari karyawan juga diproses menggunakan sanitasi ketat untuk mencegah injeksi skrip berbahaya. Fungsionalitas fitur ini mengadopsi prinsip Role-Based Access Control (RBAC), di mana karyawan (Employee) hanya diizinkan untuk melakukan absensi dan melihat riwayat kehadiran pribadinya sendiri. Di sisi lain, peran Manager memiliki hak akses tambahan untuk meninjau riwayat absensi dari seluruh bawahan di dalam timnya. Seluruh aktivitas pencatatan waktu ini terekam secara permanen di dalam Audit Log dan akan menjadi data sumber yang terintegrasi langsung dengan modul Payroll untuk keperluan kalkulasi kompensasi atau potongan keterlambatan.
    
 3. Fitur Payroll
 
@@ -83,19 +84,74 @@ Teknik mitigasi yang digunakan untuk mencegah serangan Code Injection (CWE-94) a
 
 2. Fitur Absensi
 
-Contoh Implementasi pada Fitur 2:
+i. Penjelasan Vulnerability:
+    Code Injection / Cross-Site Scripting (CWE-79/CWE-94) terjadi ketika aplikasi menerima data yang tidak terpercaya dari pengguna dan mengirimkannya ke klien (browser) web tanpa validasi atau sanitasi yang tepat. Pada kasus fitur Absensi, jika kolom input teks "Keterangan" saat clock in atau clock out menerima karakter mentah tanpa disaring, penyerang dapat menyisipkan script berbahaya. Ketika manajer atau pihak HR membuka halaman riwayat absensi, skrip tersebut akan tereksekusi secara otomatis di browser mereka, yang dapat berujung pada pencurian session cookie atau pengambilan alih akun (Account Takeover).
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+(Contoh implementasi pada fitur 2: form input keterangan absensi)
 
 Sebelum (Vulnerable)
-
+    Sistem langsung menyimpan input notes ke database dan menampilkannya di template tanpa sanitasi apapun. Karyawan bisa menyisipkan skrip yang akan dieksekusi di browser Manager.
 ```
-To Do
+# views.py (Vulnerable)
+def clock_in(request):
+    if request.method == 'POST':
+        # Input langsung disimpan tanpa validasi atau sanitasi
+        notes = request.POST.get('notes', '')
+        Attendance.objects.create(
+            employee=request.user,
+            date=date.today(),
+            clock_in=datetime.now(),
+            notes=notes,  # ← XSS payload tersimpan mentah
+        )
 ```
 
 Sesudah (Secure)
-    
+    Sistem menerapkan tiga lapis pertahanan: validator di form, sanitasi di model, dan auto-escape di template.
 ```
-To Do
+# models.py (Secure)
+import html, re
+
+def sanitize_text_input(value: str) -> str:
+    # Lapis 1: Hapus <script>...</script> beserta seluruh isinya
+    value = re.sub(
+        r'<script[^>]*>.*?</script>', '',
+        value, flags=re.IGNORECASE | re.DOTALL,
+    )
+    # Lapis 2: Hapus semua tag HTML lainnya (<img>, <iframe>, dsb.)
+    value = re.sub(r'<[^>]+>', '', value)
+    # Lapis 3: Escape karakter HTML yang tersisa (&, <, >, ", ')
+    value = html.escape(value, quote=True)
+    # Lapis 4: Batasi panjang untuk mencegah DoS
+    return value[:500]
+
+def validate_notes(value: str):
+    # Allowlist approach: tolak pola berbahaya sebelum sanitasi
+    dangerous_patterns = [
+        r'<script', r'javascript:', r'on\w+\s*=',
+        r'data:text/html', r'vbscript:', r'expression\(',
+    ]
+    for pattern in dangerous_patterns:
+        if re.search(pattern, value.lower()):
+            raise ValidationError(
+                "Input mengandung karakter atau pola yang tidak diizinkan."
+            )
+
+class Attendance(models.Model):
+    notes = models.TextField(
+        max_length=500,
+        blank=True,
+        default='',
+        validators=[validate_notes],  # ← validator dipasang di field
+    )
+
+    def save(self, *args, **kwargs):
+        if self.notes:
+            # Sanitasi dijalankan setiap kali model disimpan
+            self.notes = sanitize_text_input(self.notes)
+        super().save(*args, **kwargs)
 ```
+
 
 3. Fitur Payroll
 

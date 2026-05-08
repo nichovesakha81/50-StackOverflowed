@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block meta %}<title>Riwayat Absensi Saya</title>{% endblock %}
+
+{% block content %}
+{% include 'navbar.html' %}
+<div class="min-h-screen bg-main p-4 md:p-8 pt-24">
+  <div class="max-w-3xl mx-auto">
+
+    <!-- Header -->
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-primary">Riwayat Absensi</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        {{ request.user.full_name|default:request.user.username }}
+      </p>
+    </div>
+
+    <!-- Today status -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-sm font-semibold text-gray-700">Status Hari Ini</span>
+        <span class="text-xs text-gray-400">{{ today|date:"d F Y" }}</span>
+      </div>
+
+      {% if today_attendance %}
+        <div class="flex gap-6">
+          <div>
+            <div class="text-xs text-gray-400 mb-0.5">Clock In</div>
+            <div class="font-bold text-primary text-lg">
+              {% if today_attendance.clock_in %}{{ today_attendance.clock_in|time:"H:i" }}{% else %}—{% endif %}
+            </div>
+          </div>
+          <div>
+            <div class="text-xs text-gray-400 mb-0.5">Clock Out</div>
+            <div class="font-bold text-gray-700 text-lg">
+              {% if today_attendance.clock_out %}{{ today_attendance.clock_out|time:"H:i" }}{% else %}—{% endif %}
+            </div>
+          </div>
+          <div>
+            <div class="text-xs text-gray-400 mb-0.5">Status</div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+              {% if today_attendance.status == 'present' %}bg-green-100 text-green-700
+              {% elif today_attendance.status == 'late' %}bg-yellow-100 text-yellow-700
+              {% else %}bg-red-100 text-red-700{% endif %}">
+              {{ today_attendance.get_status_display }}
+            </span>
+          </div>
+        </div>
+
+        {% if not today_attendance.clock_out %}
+        <div class="mt-4">
+          <a href="{% url 'absensi:clock_out' %}"
+            class="inline-flex items-center gap-2 bg-primary text-white text-sm px-4 py-2 rounded-xl hover-bg-primary transition-colors">
+            Clock Out Sekarang
+          </a>
+        </div>
+        {% endif %}
+
+      {% else %}
+        <p class="text-gray-500 text-sm mb-3">Anda belum absen hari ini.</p>
+        <a href="{% url 'absensi:clock_in' %}"
+          class="inline-flex items-center gap-2 bg-primary text-white text-sm px-4 py-2 rounded-xl hover-bg-primary transition-colors">
+          Clock In Sekarang
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- Riwayat -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-50">
+        <h2 class="text-sm font-semibold text-gray-700">30 Hari Terakhir</h2>
+      </div>
+
+      {% if attendances %}
+      <div class="divide-y divide-gray-50">
+        {% for att in attendances %}
+        <div class="px-5 py-4 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-medium text-gray-800">
+              {{ att.date|date:"d F Y" }}
+            </div>
+            <!-- [1b] Django auto-escapes {{ att.notes }} sehingga XSS tidak bisa masuk -->
+            {% if att.notes %}
+            <div class="text-xs text-gray-400 mt-0.5 truncate max-w-xs">
+              {{ att.notes }}
+            </div>
+            {% endif %}
+          </div>
+          <div class="flex items-center gap-4 text-sm text-gray-500">
+            <span>{{ att.clock_in|time:"H:i"|default:"—" }}</span>
+            <span class="text-gray-300">→</span>
+            <span>{{ att.clock_out|time:"H:i"|default:"—" }}</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+              {% if att.status == 'present' %}bg-green-100 text-green-700
+              {% elif att.status == 'late' %}bg-yellow-100 text-yellow-700
+              {% elif att.status == 'leave' %}bg-blue-100 text-blue-700
+              {% else %}bg-red-100 text-red-700{% endif %}">
+              {{ att.get_status_display }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="px-5 py-10 text-center text-gray-400 text-sm">
+        Belum ada data absensi.
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}
