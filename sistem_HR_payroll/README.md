@@ -86,73 +86,68 @@ Teknik mitigasi yang digunakan untuk mencegah serangan Code Injection (CWE-94) a
 2. Fitur Absensi
 
 i. Penjelasan Vulnerability:
-    Code Injection / Cross-Site Scripting (CWE-79/CWE-94) terjadi ketika aplikasi menerima data yang tidak terpercaya dari pengguna dan mengirimkannya ke klien (browser) web tanpa validasi atau sanitasi yang tepat. Pada kasus fitur Absensi, jika kolom input teks "Keterangan" saat clock in atau clock out menerima karakter mentah tanpa disaring, penyerang dapat menyisipkan script berbahaya. Ketika manajer atau pihak HR membuka halaman riwayat absensi, skrip tersebut akan tereksekusi secara otomatis di browser mereka, yang dapat berujung pada pencurian session cookie atau pengambilan alih akun (Account Takeover).
+    Code Injection (CWE-94) atau XSS (CWE-79) terjadi saat sistem menerima input teks dari pengguna dan menampilkannya kembali tanpa proses pembersihan. Pada fitur Absensi, karyawan dapat mengisi kolom keterangan. Jika input ini tidak disanitasi, karyawan yang berniat buruk dapat menyisipkan script berbahaya (misalnya <script>alert('hack')</script>). Saat manajer atau HR membuka detail absensi tersebut, script akan tereksekusi di browser mereka, yang berpotensi mencuri sesi (session hijacking) atau mengambil alih akun.
 
 ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
 (Contoh implementasi pada fitur 2: form input keterangan absensi)
 
 Sebelum (Vulnerable)
-    Sistem langsung menyimpan input notes ke database dan menampilkannya di template tanpa sanitasi apapun. Karyawan bisa menyisipkan skrip yang akan dieksekusi di browser Manager.
+    Sistem langsung menyimpan input keterangan ke database dan menampilkannya di template tanpa sanitasi apapun. Karyawan bisa menyisipkan skrip yang akan dieksekusi di browser Manager/Admin.
 ```
-# views.py (Vulnerable)
-def clock_in(request):
-    if request.method == 'POST':
-        # Input langsung disimpan tanpa validasi atau sanitasi
-        notes = request.POST.get('notes', '')
-        Attendance.objects.create(
-            employee=request.user,
-            date=date.today(),
-            clock_in=datetime.now(),
-            notes=notes,  # ← XSS payload tersimpan mentah
+# models.py (Vulnerable)
+class Attendance(models.Model):
+    notes = models.TextField(blank=True, default='')
+
+    def save(self, *args, **kwargs):
+        # Input dari form disimpan apa adanya tanpa sanitasi
+        super().save(*args, **kwargs)
         )
 ```
 
 Sesudah (Secure)
-    Sistem menerapkan tiga lapis pertahanan: validator di form, sanitasi di model, dan auto-escape di template.
 ```
 # models.py (Secure)
-import html, re
+import html
+import re
+from django.db import models
 
 def sanitize_text_input(value: str) -> str:
-    # Lapis 1: Hapus <script>...</script> beserta seluruh isinya
+    if not value:
+        return value
+    # Hapus <script>...</script> beserta isi di dalamnya
     value = re.sub(
-        r'<script[^>]*>.*?</script>', '',
-        value, flags=re.IGNORECASE | re.DOTALL,
+        r'<script[^>]*>.*?</script>',
+        '',
+        value,
+        flags=re.IGNORECASE | re.DOTALL,
     )
-    # Lapis 2: Hapus semua tag HTML lainnya (<img>, <iframe>, dsb.)
+    # Hapus tag HTML lainnya (<img>, <iframe>, <a>, dsb.)
     value = re.sub(r'<[^>]+>', '', value)
-    # Lapis 3: Escape karakter HTML yang tersisa (&, <, >, ", ')
+    # Escape karakter HTML yang tersisa (&, <, >, ", ')
     value = html.escape(value, quote=True)
-    # Lapis 4: Batasi panjang untuk mencegah DoS
+    # Hapus karakter kontrol non-printable (kecuali newline & tab yg valid)
+    value = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', value)
+    # Batasi panjang untuk mencegah buffer overflow / DoS
     return value[:500]
 
-def validate_notes(value: str):
-    # Allowlist approach: tolak pola berbahaya sebelum sanitasi
-    dangerous_patterns = [
-        r'<script', r'javascript:', r'on\w+\s*=',
-        r'data:text/html', r'vbscript:', r'expression\(',
-    ]
-    for pattern in dangerous_patterns:
-        if re.search(pattern, value.lower()):
-            raise ValidationError(
-                "Input mengandung karakter atau pola yang tidak diizinkan."
-            )
-
 class Attendance(models.Model):
+    # ... (field lainnya)
     notes = models.TextField(
         max_length=500,
         blank=True,
         default='',
-        validators=[validate_notes],  # ← validator dipasang di field
+        validators=[validate_notes],
     )
 
     def save(self, *args, **kwargs):
+        # [1a, 1b] Sanitasi notes sebelum disimpan ke database
         if self.notes:
-            # Sanitasi dijalankan setiap kali model disimpan
             self.notes = sanitize_text_input(self.notes)
+        # ... 
         super().save(*args, **kwargs)
 ```
-
+iii. Penjelasan Teknik Mitigasi:
+    Sistem memitigasi injeksi kode berlapis (defense-in-depth) tepat sebelum data direkam ke database dengan melakukan override pada fungsi save(). Fungsi sanitize_text_input secara agresif menghapus tag script, menghilangkan seluruh tag HTML lainnya dengan Regular Expression, dan mengubah sisa karakter khusus menjadi entitas HTML (escaping). Selain itu, filter karakter kontrol dan pembatasan panjang teks diterapkan untuk mencegah manipulasi memori.
 
 3. Fitur Payroll
 
@@ -342,20 +337,57 @@ def profile_user(request):
 Teknik mitigasi yang digunakan untuk menangani Broken Authentication mencakup beberapa lapis keamanan. Pertama, untuk mencegah brute-force attack (CWE-307), sistem mencatat alamat IP pengguna dan membatasi percobaan login maksimal sebanyak lima kali menggunakan sistem cache; jika melebihi batas, akun atau IP akan dikunci sementara selama lima menit. Kedua, sistem tidak menyimpan kata sandi dalam bentuk teks asli, melainkan memanfaatkan fungsi set_password() bawaan Django yang secara otomatis melakukan hashing menggunakan algoritma kuat (seperti PBKDF2) yang ditambahkan dengan salt acak untuk menghindari eksploitasi data (CWE-256, CWE-916). Ketiga, untuk melindungi akses ke halaman sensitif (CWE-306), setiap rute dilindungi dengan decorator @login_required yang memaksa pengguna yang belum terautentikasi untuk kembali ke halaman login. Terakhir, untuk menjaga integritas sesi (CWE-613), saat kata sandi diubah, fungsi update_session_auth_hash() dipanggil untuk memastikan sesi pengguna saat ini tetap valid tanpa merusak token autentikasi.  
 
 2. Fitur Absensi
+i. Penjelasan Vulnerability:
+    Broken Access Control (CWE-284) terjadi ketika pengguna dapat mengakses data atau fungsi di luar wewenang hak akses (role) mereka. Tanpa validasi otoritas yang tegas, seorang pengguna berstatus 'Employee' mungkin bisa membuka halaman detail absensi rekan kerjanya, atau seorang 'Manager' bisa mengintip data dari tim divisi lain, yang berakibat pada kebocoran informasi pribadi dan pelanggaran kerahasiaan (confidentiality).
 
-Contoh Implementasi pada Fitur 2:
-
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure)
 Sebelum (Vulnerable)
 
 ```
-To Do
+# views.py (Vulnerable)
+@login_required
+def attendance_detail(request, pk):
+    # Hanya mengecek apakah user login, tanpa memvalidasi role atau hierarki manager
+    attendance = Attendance.objects.get(pk=pk)
+    return render(request, 'absensi/attendance_detail.html', {'attendance': attendance})
 ```
 
 Sesudah (Secure)
     
 ```
-To Do
+# views.py (Secure)
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponseForbidden
+from django.shortcuts import get_object_or_404
+
+@login_required
+@require_http_methods(["GET"])
+def attendance_detail(request, pk):
+    """
+    Detail absensi satu record (untuk Manager & HR).
+    [Least Privilege] Manager hanya bisa lihat bawahan langsung.
+    """
+    user = request.user
+    allowed_roles = ('Manager', 'HR', 'Admin')
+
+    if not hasattr(user, 'role') or user.role not in allowed_roles:
+        raise PermissionDenied
+
+    # ORM
+    attendance = get_object_or_404(Attendance, pk=pk)
+
+    # Manager tidak boleh lihat karyawan di luar timnya
+    if user.role == 'Manager' and getattr(attendance.employee, 'manager', None) != user:
+        return HttpResponseForbidden(
+            "Anda tidak memiliki izin untuk melihat data ini."
+        )
+
+    return render(request, 'absensi/attendance_detail.html', {
+        'attendance': attendance,
+    })
 ```
+iii. Penjelasan Teknik Mitigasi:
+    Aplikasi mengimplementasikan prinsip Least Privilege dengan memverifikasi kepemilikan data berdasarkan peran (role) pengguna secara langsung di tingkat controller (view). Sistem memastikan bahwa hanya entitas dengan role 'Manager', 'HR', atau 'Admin' yang dapat masuk ke rute detail absensi. Secara spesifik, jika pengguna adalah 'Manager', sistem akan memeriksa struktur hierarki organisasi (getattr(attendance.employee, 'manager', None) != user) untuk memblokir akses secara eksplisit (HttpResponseForbidden) apabila data absensi tersebut bukan milik bawahan langsungnya.
 
 3. Fitur Payroll
 
@@ -537,6 +569,59 @@ Sesudah
 Teknik mitigasi yang diterapkan untuk mengatasi serangan CSRF adalah dengan menggunakan Synchronizer Token Pattern. Setiap elemen `<form>` dengan metode POST diwajibkan untuk menggunakan tag {% csrf_token %} yang disediakan oleh Django. Tag ini berfungsi untuk menyisipkan input field tersembunyi yang berisi token kriptografis acak yang unik dan terikat secara spesifik dengan sesi pengguna yang sedang aktif. Ketika formulir disubmit, middleware server akan mencocokkan token yang dikirim dari klien dengan token yang tersimpan di sesi server. Apabila token tersebut tidak cocok, tidak valid, atau tidak ada sama sekali, seperti pada kasus ketika penyerang mencoba mengirimkan request dari situs eksternal, maka server akan langsung menolak permintaan tersebut sehingga operasi yang merugikan tidak dapat dieksekusi.
 
 2. Fitur Absensi
+i. Penjelasan Vulnerability:
+    CSRF (CWE-352) adalah serangan yang memaksa browser pengguna terautentikasi untuk mengirimkan request yang tidak diinginkan ke aplikasi web. Dalam konteks absensi, penyerang dapat memancing karyawan yang sedang login untuk mengklik tautan di situs luar. Tanpa perlindungan CSRF, situs luar tersebut dapat memicu request POST untuk melakukan Clock In atau Clock Out palsu atas nama karyawan tersebut.
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+
+Sebelum (Vulnerable)
+```
+# views.py (Vulnerable)
+@login_required
+def clock_in(request):
+    if request.method == 'POST':
+        # Menerima request POST tanpa validasi token origin
+        attendance = Attendance(employee=request.user, date=timezone.localdate())
+        attendance.save()
+        return redirect('absensi:my_attendance')
+```
+
+Sesudah (Secure)
+```
+# views.py (Secure)
+from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.http import require_http_methods
+
+@login_required
+@csrf_protect          # Verifikasi CSRF token di sisi server
+@require_http_methods(["GET", "POST"])
+def clock_in(request):
+    """
+    View Clock In karyawan.
+    Security:
+    - [3a, 3b] @csrf_protect memastikan CSRF token diverifikasi server-side
+    """
+    today = timezone.localdate()
+    # ...
+    if request.method == 'POST':
+        form = ClockInForm(request.POST)
+        if form.is_valid():
+            # Timestamp di-set OLEH SERVER — tidak percaya klien
+            server_now = timezone.now()
+
+            # Simpan via ORM
+            attendance = Attendance(
+                employee=request.user,
+                date=today,
+                clock_in=server_now,           # ← server-side timestamp
+                notes=form.cleaned_data.get('notes', ''),
+                ip_address=get_client_ip(request),
+            )
+            attendance.save() 
+            # ...
+```
+iii. Penjelasan Teknik Mitigasi:
+    Sistem memastikan keaslian setiap request perubahan status (Clock In/Out) dengan menyematkan dekorator @csrf_protect pada fungsi pemrosesan. Dekorator ini memaksa backend untuk melakukan verifikasi silang (mencocokkan token unik terenkripsi yang ada di dalam form dengan token yang disimpan pada session cookie pengguna). Jika token tidak cocok atau tidak ada (yang pasti terjadi jika request berasal dari situs eksternal penyerang), sistem akan menolak request tersebut secara permanen.
 
 3. Fitur Payroll
 
@@ -685,6 +770,50 @@ users = users.filter(Q(full_name__icontains=q) |
 Teknik mitigasi yang digunakan untuk serangan SQL Injection adalah dengan menghindari eksekusi perintah SQL secara mentah atau raw SQL strings yang digabungkan dengan input pengguna. Sebagai gantinya, sistem sepenuhnya menggunakan Django Object-Relational Mapping (ORM) untuk berkomunikasi dengan database. Saat melakukan pencarian menggunakan metode `.filter()` yang dikombinasikan dengan objek Q untuk kondisi OR, Django di belakang layar akan secara otomatis mengonversi operasi ini menjadi parameterized queries atau prepared statements. Dengan mekanisme ini, input apapun yang dimasukkan pengguna, termasuk karakter ' atau sintaks operasi SQL berbahaya akan diperlakukan secara ketat sebagai nilai data biasa atau literal data, bukan sebagai instruksi eksekusi sehingga memastikan logika perintah SQL tetap utuh dan aman.
 
 2. Fitur Absensi
+i. Penjelasan Vulnerability:
+    SQL Injection (CWE-89) terjadi ketika input pengguna digunakan untuk merakit perintah SQL secara manual (penggabungan string). Apabila fungsi riwayat absensi dibangun menggunakan raw SQL, karyawan dapat menyisipkan perintah SQL ilegal melalui parameter URL atau kolom input (seperti manipulasi user_id = '1 OR 1=1'), yang dapat mengakibatkan penyerang membaca, memodifikasi, atau menghancurkan seluruh basis data tabel absensi.
+
+ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+
+Sebelum (Vulnerable)
+```
+# views.py (Vulnerable)
+@login_required
+def my_attendance(request):
+    # Rentan karena menggabungkan string langsung ke perintah SQL
+    raw_query = f"SELECT * FROM absensi_attendance WHERE employee_id = '{request.user.id}'"
+    attendances = Attendance.objects.raw(raw_query)
+    # ...
+```
+
+Sesudah (Secure)
+```
+# views.py (Secure)
+@login_required
+@require_http_methods(["GET"])
+def my_attendance(request):
+    """
+    Tampilkan riwayat absensi karyawan yang sedang login.
+
+    [Least Privilege] Filter ketat berdasarkan request.user —
+    karyawan tidak bisa melihat data karyawan lain.
+    """
+    today = timezone.localdate()
+    # [4a] Semua DB operation menggunakan Django ORM, tidak ada raw SQL
+    base_attendances = Attendance.objects.filter(employee=request.user)
+    
+    today_attendance = base_attendances.filter(date=today).first()
+    
+    attendances = base_attendances.order_by('-date')[:30] 
+
+    return render(request, 'absensi/my_attendance.html', {
+        'attendances': attendances,
+        'today_attendance': today_attendance,
+        'today': today,
+    })
+```
+iii. Penjelasan Teknik Mitigasi:
+    Aplikasi mencegah SQL Injection dengan tidak pernah memberikan toleransi pada penggunaan Raw SQL. Sistem mendelegasikan seluruh interaksi ke basis data melalui Django ORM (Object-Relational Mapping). Perintah seperti .filter(employee=request.user) secara otomatis menggunakan parameterized queries (kueri terparameterisasi) di tingkat koneksi (driver database). Dengan struktur ini, sistem basis data akan selalu menganggap input apapun murni sebagai nilai data (parameter) dan bukan sebagai bagian dari instruksi syntax SQL.
 
 3. Fitur Payroll
 
@@ -828,6 +957,12 @@ iii. Penjelasan Teknik Mitigasi:
 ![alt text](image/login.png)
 ![alt text](image/profil.png)
 ![alt text](image/manage.png)
+![alt text](image/absensi_admin.png)
+![alt text](image/absensi_clock_in.png)
+![alt text](image/absensi_clock_out.png)
+![alt text](image/absensi_detail.png)
+![alt text](image/absensi_my_list.png)
+![alt text](image/absensi_my_list_after_clock_out.png)
 ![alt text](image/performance_list.png)
 ![alt text](image/performance_create.png)
 ![alt text](image/performance_detail.png)
@@ -865,14 +1000,17 @@ iii. Penjelasan Teknik Mitigasi:
 5. TC-CI-01  
 ![alt text](image/ci-01-cuti.png)
 ![alt text](image/ci-01-performance.png)
+![alt text](image/ci-01-absensi.png)
 
 6. TC-CI-02  
 ![alt text](image/ci-02-pma.png)
 ![alt text](image/ci-02-performance.png)
+![alt text](image/ci-02-absensi.png)
 
 7. TC-CI-03  
 ![alt text](image/ci-03-pma.png)
 ![alt text](image/ci-03-performance.png)
+![alt text](image/ci-03-absensi.png)
 
 8. TC-CI-04j  
 ![alt text](image/ci-04-pma.png)
@@ -890,6 +1028,7 @@ iii. Penjelasan Teknik Mitigasi:
 12. TC-BA-04  
 ![alt text](image/ba-04-pma.png)
 ![alt text](image/ba-04-performance.png)
+![alt text](image/ba-04-absensi.png)
 
 13. TC-BA-05  
 ![alt text](image/ba-05-pma.png)
@@ -898,13 +1037,16 @@ iii. Penjelasan Teknik Mitigasi:
 ![alt text](image/csrf-01-payroll.png)
 ![alt text](image/csrf-01-pma.png)
 ![alt text](image/csrf-01-performance.png)
+![alt text](image/csrf-01-absensi.png)
 
 15. TC-CSRF-02  
 ![alt text](image/csrf-02-payroll.png)
 ![alt text](image/csrf-02-pma.png)
 ![alt text](image/csrf-02-performance.png)
+![alt text](image/csrf-02-absensi.png)
 
 16. TC-CSRF-03  
+![alt text](image/csrf-03-absensi.png)
 ![alt text](image/csrf-03-payroll.png)
 
 17. TC-CSRF-04j  
