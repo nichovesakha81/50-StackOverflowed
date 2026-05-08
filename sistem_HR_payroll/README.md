@@ -895,16 +895,20 @@ iii. Penjelasan Teknik Mitigasi:
 ![alt text](image/ba-05-pma.png)
 
 14. TC-CSRF-01  
+![alt text](image/csrf-01-payroll.png)
 ![alt text](image/csrf-01-pma.png)
 ![alt text](image/csrf-01-performance.png)
 
 15. TC-CSRF-02  
+![alt text](image/csrf-02-payroll.png)
 ![alt text](image/csrf-02-pma.png)
 ![alt text](image/csrf-02-performance.png)
 
 16. TC-CSRF-03  
+![alt text](image/csrf-03-payroll.png)
 
 17. TC-CSRF-04j  
+![alt text](image/csrf-04j-payroll.png)
 ![alt text](image/csrf-04-performance.png)
 
 Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasilan testcase pada unit test yang terdapat di file tests.py pada masing-masing fitur atau aplikasi. Contohnya, pengujian pada main/tests.py yang mencakup fitur manage account dan profil telah menunjukkan bahwa seluruh fungsi berjalan sesuai dengan yang diharapkan.
