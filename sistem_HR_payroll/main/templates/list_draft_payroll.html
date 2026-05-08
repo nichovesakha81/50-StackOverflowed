@@ -7,7 +7,7 @@
         <h3 class="text-lg font-bold text-primary mb-4 border-b pb-2">Daftar Persetujuan Payroll</h3>
 
         {% if messages %}
-            {% for message in messages %}
+            {% for message in messages %} 
                 <div class="p-3 mb-4 text-sm font-medium rounded {% if message.tags == 'error' %}bg-red-100 text-red-700{% else %}bg-green-100 text-green-700{% endif %}">
                     {{ message }}
                 </div>
