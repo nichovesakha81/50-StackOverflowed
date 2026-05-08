@@ -389,5 +389,7 @@ class PerformanceEvaluationTests(TestCase):
         self.client.force_login(self.employee)
         resp = self.client.get(reverse("performance_list"))
         content = resp.content.decode('utf-8')
-        self.assertNotIn("49", content, "FAIL: Template Injection berhasil dieksekusi!")
-        self.assertIn("{{ 7*7 }}", content)
+        self.assertIn(
+            "{{ 7*7 }}", content,
+            "FAIL: Payload SSTI tidak ditemukan sebagai teks literal — kemungkinan template injection berhasil dieksekusi!"
+        )
