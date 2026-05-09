@@ -1181,6 +1181,9 @@ Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh 
 
 Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasilan testcase pada unit test yang terdapat di file tests.py pada masing-masing fitur atau aplikasi. 
 
+Bukti Final Eksekusi Unit Test dan Security Test (144/144 Passed)
+![alt text](image/Final-Test-Results-144-OK.png)
+
 # Petunjuk Instalasi
 1. Buka repository GitHub berikut: https://github.com/nichovesakha81/50-StackOverflowed.git
 2. Pada halaman repository, tekan tombol Code berwarna hijau, lalu copy link repository yang tersedia
