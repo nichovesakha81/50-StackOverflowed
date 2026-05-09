@@ -6,6 +6,7 @@ from django.core.cache import cache
 from .models import User, Payroll, AuditLog
 from django.db.models import Q
 from django.core.exceptions import PermissionDenied
+from django.utils.html import escape
 import hashlib
 
 def login_user(request):
@@ -125,15 +126,22 @@ def manage_account(request):
     users = User.objects.all()
     managers = User.objects.filter(role='Manager')
     q = request.GET.get('q', '').strip()
+    safe_q = escape(q)
 
     if q:
-        users = users.filter(Q(full_name__icontains=q) | 
-                             Q(username__icontains=q) | 
-                             Q(email__icontains=q) | 
-                             Q(employee_code__icontains=q) |
-                             Q(role__icontains=q))
+        users = users.filter(
+            Q(full_name__icontains=q) |
+            Q(username__icontains=q) |
+            Q(email__icontains=q) |
+            Q(employee_code__icontains=q) |
+            Q(role__icontains=q)
+        )
 
-    context = {'users': users, 'managers': managers}
+    context = {
+        'users': users,
+        'managers': managers,
+        'q': safe_q,
+    }
     return render(request, 'manage_account.html', context)
 
 @login_required
