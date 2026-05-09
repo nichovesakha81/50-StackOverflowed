@@ -136,12 +136,7 @@ def manage_account(request):
             Q(employee_code__icontains=q) |
             Q(role__icontains=q)
         )
-
-    context = {
-        'users': users,
-        'managers': managers,
-        'q': safe_q,
-    }
+    context = {'users': users, 'managers': managers, 'q': safe_q}
     return render(request, 'manage_account.html', context)
 
 @login_required
