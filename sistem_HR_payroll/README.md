@@ -769,6 +769,10 @@ Sistem mencegah serangan CSRF dengan menerapkan pendekatan Synchronizer Token Pa
 
 4. Fitur Performance Evaluation
 
+i. Penjelasan Vulnerability
+
+Cross-Site Request Forgery (CWE-352) pada fitur ini dapat terjadi jika form pembuatan penilaian tidak dilindungi token CSRF. Penyerang dapat membuat halaman HTML berbahaya di domain lain yang secara otomatis mengirimkan POST request ke endpoint /performance/create/ menggunakan sesi Manager yang sedang aktif di browser korban. Hasilnya, penilaian palsu dapat dibuat atas nama Manager tersebut tanpa sepengetahuannya, yang berpotensi merusak integritas data penilaian kinerja karyawan di perusahaan.
+
 ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
 
 Sebelum
