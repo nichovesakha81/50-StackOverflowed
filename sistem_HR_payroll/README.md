@@ -1113,6 +1113,7 @@ Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh 
 3. TC-SQLi-03  
 ![alt text](image/sqli-03-pma.png)
 ![alt text](image/sqli-03-performance.png)
+![alt text](image/sqli-03-payroll-code.png)
 
 4. TC-SQLi-04j  
 ![alt text](image/sqli-04-performance.png)
@@ -1121,16 +1122,19 @@ Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh 
 ![alt text](image/ci-01-cuti.png)
 ![alt text](image/ci-01-performance.png)
 ![alt text](image/ci-01-absensi.png)
+![alt text](image/ci-01-payroll.png)
 
 6. TC-CI-02  
 ![alt text](image/ci-02-pma.png)
 ![alt text](image/ci-02-performance.png)
 ![alt text](image/ci-02-absensi.png)
+![alt text](image/ci-02-payroll.png)
 
 7. TC-CI-03  
 ![alt text](image/ci-03-pma.png)
 ![alt text](image/ci-03-performance.png)
 ![alt text](image/ci-03-absensi.png)
+![alt text](image/ci-03-payroll.png)
 
 8. TC-CI-04j  
 ![alt text](image/ci-04-pma.png)
@@ -1144,11 +1148,13 @@ Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh 
 
 11. TC-BA-03  
 ![alt text](image/ba-03-pma.png)
+![alt text](image/ba-03-payroll.png)
 
 12. TC-BA-04  
 ![alt text](image/ba-04-pma.png)
 ![alt text](image/ba-04-performance.png)
 ![alt text](image/ba-04-absensi.png)
+![alt text](image/ba-04-payroll.png)
 
 13. TC-BA-05  
 ![alt text](image/ba-05-pma.png)
