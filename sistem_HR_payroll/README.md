@@ -223,13 +223,13 @@ ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
 
 Sebelum (Vulnerable)
     Filter `|safe` memaksa Django merender input pengguna sebagai HTML mentah, membuat script dan iframe bisa langsung dieksekusi oleh browser.
-```python
+```
 # views.py versi rentan, tidak ada pengecekan login atau role
 def performance_list(request):
     evaluations = PerformanceEvaluation.objects.all()
     return render(request, 'performance_list.html', {'evaluations': evaluations})
 ```
-```html
+```
 <!-- performance_list.html versi rentan -->
 <td>{{ eval.feedback|safe }}</td>
 
@@ -239,7 +239,7 @@ def performance_list(request):
 
 Sesudah (Secure)
     Tidak ada `|safe` sama sekali pada data yang berasal dari input pengguna. Django auto-escaping aktif secara global menangani seluruh konversi karakter berbahaya.
-```python
+```
 # views.py versi aman
 @login_required(login_url='login')
 def performance_list(request):
@@ -254,7 +254,7 @@ def performance_list(request):
         ).select_related('employee', 'evaluator')
     return render(request, 'performance_list.html', context)
 ```
-```html
+```
 <!-- performance_list.html versi aman -->
 <!-- {{ eval.feedback }} otomatis dikonversi Django:
      <script>  → &lt;script&gt;
@@ -509,7 +509,7 @@ ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
 
 Sebelum (Vulnerable)
     Tidak ada pengecekan autentikasi maupun otorisasi role. Siapapun, bahkan tanpa login, bisa POST ke endpoint pembuatan penilaian dan seluruh data evaluasi semua karyawan ditampilkan ke siapapun.
-```python
+```
 # views.py versi rentan
 def performance_create(request):
     if request.method == 'POST':
@@ -532,7 +532,7 @@ def performance_list(request):
 
 Sesudah (Secure)
     Decorator `@login_required` dipasang di seluruh view performance. Di dalam view, role dicek secara eksplisit dan query database selalu di-filter berdasarkan `request.user` dari session aktif.
-```python
+```
 # views.py versi aman
 @login_required(login_url='login')
 def performance_create(request):
@@ -767,7 +767,7 @@ ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
 
 Sebelum (Vulnerable)
     Form POST tidak memiliki token CSRF sama sekali. Server tidak dapat membedakan apakah request berasal dari halaman aplikasi yang sah atau dari situs eksternal yang dipaksakan.
-```html
+```
 <!-- performance_form.html versi rentan -->
 <form method="POST" action="/performance/create/">
     <select name="employee">...</select>
@@ -780,7 +780,7 @@ Sebelum (Vulnerable)
 
 Sesudah (Secure)
     Tag `{% csrf_token %}` disisipkan di dalam form. Middleware Django memverifikasi token pada setiap POST request sebelum diproses.
-```html
+```
 <!-- performance_form.html versi aman -->
 <form method="POST">
     {% csrf_token %}
@@ -791,7 +791,7 @@ Sesudah (Secure)
     <button type="submit">Simpan Penilaian</button>
 </form>
 ```
-```python
+```
 # django settings.py CsrfViewMiddleware aktif secara default
 MIDDLEWARE = [
     # ...
@@ -993,7 +993,7 @@ ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
 
 Sebelum (Vulnerable)
     Raw SQL dengan f-string langsung menggabungkan input pengguna ke dalam perintah SQL. Penyerang bisa menyisipkan karakter khusus untuk mengubah logika atau menghancurkan database.
-```python
+```
 # views.py versi rentan
 def performance_list(request):
     user_id = request.user.id
@@ -1015,7 +1015,7 @@ def performance_create(request):
 
 Sesudah (Secure)
     Seluruh operasi database menggunakan Django ORM. Tidak ada satu pun raw SQL atau string concatenation dalam kode fitur ini.
-```python
+```
 # views.py versi aman, hanya menggunakan Django ORM
 @login_required(login_url='login')
 def performance_list(request):
