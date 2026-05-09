@@ -257,9 +257,9 @@ def performance_list(request):
 ```
 <!-- performance_list.html versi aman -->
 <!-- {{ eval.feedback }} otomatis dikonversi Django:
-     <script>  → &lt;script&gt;
-     <iframe   → &lt;iframe
-     {{ 7*7 }} → ditampilkan sebagai teks literal, tidak dievaluasi -->
+     <script>  -> &lt;script&gt;
+     <iframe   -> &lt;iframe
+     {{ 7*7 }} -> ditampilkan sebagai teks literal, tidak dievaluasi -->
 <td class="p-3 max-w-xs">
     <p class="text-sm text-gray-600 truncate">{{ eval.feedback }}</p>
 </td>
