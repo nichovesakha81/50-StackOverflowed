@@ -216,16 +216,13 @@ Sistem akan memblokir penggunaan fungsi dynamic execution seperti eval(). Mitiga
 4. Fitur Performance Evaluation
 
 i. Penjelasan Vulnerability:
-
-Kerentanan Code Injection yang relevan pada fitur ini terdiri dari dua jenis. Pertama adalah Stored Cross-Site Scripting (CWE-79), yaitu kondisi di mana payload berbahaya seperti `<script>` atau `<iframe>` disimpan ke database melalui field feedback, lalu dieksekusi di browser Employee ketika mereka membuka halaman penilaian kinerja miliknya. Kedua adalah Server-Side Template Injection (CWE-94), yaitu kondisi di mana input seperti `{{ 7*7 }}` atau `{{ config.SECRET_KEY }}` dievaluasi oleh template engine Django sebagai ekspresi, bukan sebagai teks literal. Kedua kerentanan ini sama-sama muncul karena data dari pengguna ditampilkan kembali ke halaman tanpa ditangani dengan benar.
+    Kerentanan Code Injection yang relevan pada fitur ini terdiri dari dua jenis. Pertama adalah Stored Cross-Site Scripting (CWE-79), yaitu kondisi di mana payload berbahaya seperti `<script>` atau `<iframe>` disimpan ke database melalui field feedback, lalu dieksekusi di browser Employee ketika mereka membuka halaman penilaian kinerja miliknya. Kedua adalah Server-Side Template Injection (CWE-94), yaitu kondisi di mana input seperti `{{ 7*7 }}` atau `{{ config.SECRET_KEY }}` dievaluasi oleh template engine Django sebagai ekspresi, bukan sebagai teks literal. Kedua kerentanan ini sama-sama muncul karena data dari pengguna ditampilkan kembali ke halaman tanpa ditangani dengan benar.
 
 ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
-
-(Contoh implementasi pada fitur 4: penampilan field feedback di template)
+    (Contoh implementasi pada fitur 4: penampilan field feedback di template)
 
 Sebelum (Vulnerable)
-
-Filter `|safe` memaksa Django merender input pengguna sebagai HTML mentah, membuat script dan iframe bisa langsung dieksekusi oleh browser.
+    Filter `|safe` memaksa Django merender input pengguna sebagai HTML mentah, membuat script dan iframe bisa langsung dieksekusi oleh browser.
 ```
 # views.py versi rentan, tidak ada pengecekan login atau role
 def performance_list(request):
@@ -241,8 +238,7 @@ def performance_list(request):
 ```
 
 Sesudah (Secure)
-
-Tidak ada `|safe` sama sekali pada data yang berasal dari input pengguna. Django auto-escaping aktif secara global menangani seluruh konversi karakter berbahaya.
+    Tidak ada `|safe` sama sekali pada data yang berasal dari input pengguna. Django auto-escaping aktif secara global menangani seluruh konversi karakter berbahaya.
 ```
 # views.py versi aman
 @login_required(login_url='login')
@@ -275,8 +271,7 @@ def performance_list(request):
 ```
 
 iii. Penjelasan Teknik Mitigasi:
-
-Teknik mitigasi yang diterapkan adalah dengan mengandalkan mekanisme auto-escaping bawaan Django yang aktif secara global pada seluruh template. Tidak ada satu pun penggunaan filter `|safe` atau fungsi `mark_safe()` pada data yang berasal dari input pengguna di seluruh template fitur performance. Ketika Manager menginput feedback yang mengandung karakter berbahaya seperti `<script>`, `<iframe>`, atau ekspresi template seperti `{{ 7*7 }}`, Django secara otomatis mengubah karakter `<` menjadi `&lt;`, `>` menjadi `&gt;`, dan karakter kurung kurawal tidak akan pernah diinterpretasikan sebagai ekspresi template karena data tersebut sudah melalui rendering layer yang aman. Hasilnya, payload hanya ditampilkan sebagai teks literal yang terbaca oleh pengguna, bukan dieksekusi sebagai kode. Hal ini telah diverifikasi oleh empat unit test sekaligus: `test_ci_xss_script_tag_in_feedback_escaped`, `test_ci_html_injection_in_feedback_escaped`, `test_ci_iframe_injection_in_feedback_escaped`, dan `test_ci_ssti_in_feedback_escaped`.
+    Teknik mitigasi yang diterapkan adalah dengan mengandalkan mekanisme auto-escaping bawaan Django yang aktif secara global pada seluruh template. Tidak ada satu pun penggunaan filter `|safe` atau fungsi `mark_safe()` pada data yang berasal dari input pengguna di seluruh template fitur performance. Ketika Manager menginput feedback yang mengandung karakter berbahaya seperti `<script>`, `<iframe>`, atau ekspresi template seperti `{{ 7*7 }}`, Django secara otomatis mengubah karakter `<` menjadi `&lt;`, `>` menjadi `&gt;`, dan karakter kurung kurawal tidak akan pernah diinterpretasikan sebagai ekspresi template karena data tersebut sudah melalui rendering layer yang aman. Hasilnya, payload hanya ditampilkan sebagai teks literal yang terbaca oleh pengguna, bukan dieksekusi sebagai kode. Hal ini telah diverifikasi oleh empat unit test sekaligus: `test_ci_xss_script_tag_in_feedback_escaped`, `test_ci_html_injection_in_feedback_escaped`, `test_ci_iframe_injection_in_feedback_escaped`, dan `test_ci_ssti_in_feedback_escaped`.
 
 5. Fitur Leave (Manajemen Cuti)
 
@@ -507,16 +502,13 @@ Mitigasi diterapkan secara menyeluruh pada level controller (views.py). Pertama,
 4. Fitur Performance Evaluation
 
 i. Penjelasan Vulnerability:
-
-Broken Authentication pada fitur ini mencakup dua kerentanan sekaligus. Pertama adalah CWE-306 (Missing Authentication for Critical Function), yaitu kondisi di mana endpoint pembuatan dan pembacaan penilaian dapat diakses tanpa login sama sekali. Kedua adalah pelanggaran prinsip least privilege yang berkaitan dengan CWE-285 (Improper Authorization), yaitu kondisi di mana seorang Employee biasa dapat mengakses atau bahkan membuat penilaian yang seharusnya hanya menjadi hak Manager, HR, atau Admin. Selain itu, tanpa pemfilteran data yang ketat, seorang Employee dapat melihat seluruh penilaian kinerja karyawan lain, padahal seharusnya hanya boleh membaca penilaian miliknya sendiri.
+    Broken Authentication pada fitur ini mencakup dua kerentanan sekaligus. Pertama adalah CWE-306 (Missing Authentication for Critical Function), yaitu kondisi di mana endpoint pembuatan dan pembacaan penilaian dapat diakses tanpa login sama sekali. Kedua adalah pelanggaran prinsip least privilege yang berkaitan dengan CWE-285 (Improper Authorization), yaitu kondisi di mana seorang Employee biasa dapat mengakses atau bahkan membuat penilaian yang seharusnya hanya menjadi hak Manager, HR, atau Admin. Selain itu, tanpa pemfilteran data yang ketat, seorang Employee dapat melihat seluruh penilaian kinerja karyawan lain, padahal seharusnya hanya boleh membaca penilaian miliknya sendiri.
 
 ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
-
-(Contoh implementasi pada fitur 4: performance_create dan performance_list)
+    (Contoh implementasi pada fitur 4: performance_create dan performance_list)
 
 Sebelum (Vulnerable)
-
-Tidak ada pengecekan autentikasi maupun otorisasi role. Siapapun, bahkan tanpa login, bisa POST ke endpoint pembuatan penilaian dan seluruh data evaluasi semua karyawan ditampilkan ke siapapun.
+    Tidak ada pengecekan autentikasi maupun otorisasi role. Siapapun, bahkan tanpa login, bisa POST ke endpoint pembuatan penilaian dan seluruh data evaluasi semua karyawan ditampilkan ke siapapun.
 ```
 # views.py versi rentan
 def performance_create(request):
@@ -525,7 +517,7 @@ def performance_create(request):
         employee = User.objects.get(userId=employee_id)
         PerformanceEvaluation.objects.create(
             employee=employee,
-            evaluator=request.user,  # bisa error jika anonymous
+            evaluator=request.user, # bisa error jika anonymous
             period=request.POST.get('period'),
             rating=int(request.POST.get('rating')),
             feedback=request.POST.get('feedback'),
@@ -539,8 +531,7 @@ def performance_list(request):
 ```
 
 Sesudah (Secure)
-
-Decorator `@login_required` dipasang di seluruh view performance. Di dalam view, role dicek secara eksplisit dan query database selalu di-filter berdasarkan `request.user` dari session aktif.
+    Decorator `@login_required` dipasang di seluruh view performance. Di dalam view, role dicek secara eksplisit dan query database selalu di-filter berdasarkan `request.user` dari session aktif.
 ```
 # views.py versi aman
 @login_required(login_url='login')
@@ -569,8 +560,7 @@ def performance_list(request):
 ```
 
 iii. Penjelasan Teknik Mitigasi:
-
-Mitigasi diterapkan dalam dua lapis pertahanan. Lapis pertama adalah penggunaan decorator `@login_required(login_url='login')` pada seluruh view performance yang memastikan pengguna yang belum terautentikasi akan langsung diarahkan ke halaman login sehingga tidak ada satu pun endpoint yang bisa diakses secara anonim (CWE-306). Lapis kedua adalah penerapan prinsip least privilege di dalam logika view itu sendiri, yaitu pembuatan penilaian (*write access*) hanya diizinkan untuk role Manager, HR, dan Admin. Employee yang mencoba mengakses `performance_create` akan langsung diredirect. Selain itu, seorang Manager hanya dapat menilai karyawan yang terdaftar sebagai subordinat langsungnya (`employee.manager == user`) sehingga tidak ada privilege escalation horizontal antar-Manager. Di sisi pembacaan data (*read access*), query ke database selalu di-filter ketat berdasarkan objek `request.user` dari session aktif sehingga tidak ada risiko kebocoran data antarpengguna. Hal ini telah diverifikasi oleh unit test `test_lp_employee_cannot_GET_performance_create`, `test_lp_employee_cannot_POST_performance_create`, `test_lp_employee_sees_only_own_evaluations_in_list`, dan `test_lp_manager_cannot_evaluate_non_subordinate`.
+    Mitigasi diterapkan dalam dua lapis pertahanan. Lapis pertama adalah penggunaan decorator `@login_required(login_url='login')` pada seluruh view performance yang memastikan pengguna yang belum terautentikasi akan langsung diarahkan ke halaman login sehingga tidak ada satu pun endpoint yang bisa diakses secara anonim (CWE-306). Lapis kedua adalah penerapan prinsip least privilege di dalam logika view itu sendiri, yaitu pembuatan penilaian (*write access*) hanya diizinkan untuk role Manager, HR, dan Admin. Employee yang mencoba mengakses `performance_create` akan langsung diredirect. Selain itu, seorang Manager hanya dapat menilai karyawan yang terdaftar sebagai subordinat langsungnya (`employee.manager == user`) sehingga tidak ada privilege escalation horizontal antar-Manager. Di sisi pembacaan data (*read access*), query ke database selalu di-filter ketat berdasarkan objek `request.user` dari session aktif sehingga tidak ada risiko kebocoran data antarpengguna. Hal ini telah diverifikasi oleh unit test `test_lp_employee_cannot_GET_performance_create`, `test_lp_employee_cannot_POST_performance_create`, `test_lp_employee_sees_only_own_evaluations_in_list`, dan `test_lp_manager_cannot_evaluate_non_subordinate`.
 
 5. Fitur Leave (Manajemen Cuti)
 
@@ -769,16 +759,16 @@ Sistem mencegah serangan CSRF dengan menerapkan pendekatan Synchronizer Token Pa
 
 4. Fitur Performance Evaluation
 
-i. Penjelasan Vulnerability
-
-Cross-Site Request Forgery (CWE-352) pada fitur ini dapat terjadi jika form pembuatan penilaian tidak dilindungi token CSRF. Penyerang dapat membuat halaman HTML berbahaya di domain lain yang secara otomatis mengirimkan POST request ke endpoint /performance/create/ menggunakan sesi Manager yang sedang aktif di browser korban. Hasilnya, penilaian palsu dapat dibuat atas nama Manager tersebut tanpa sepengetahuannya, yang berpotensi merusak integritas data penilaian kinerja karyawan di perusahaan.
+i. Penjelasan Vulnerability:
+    Cross-Site Request Forgery (CWE-352) pada fitur ini dapat terjadi jika form pembuatan penilaian tidak dilindungi token CSRF. Penyerang dapat membuat halaman HTML berbahaya di domain lain yang secara otomatis mengirimkan POST request ke endpoint `/performance/create/` menggunakan sesi Manager yang sedang aktif di browser korban. Hasilnya, penilaian palsu dapat dibuat atas nama Manager tersebut tanpa sepengetahuannya, yang berpotensi merusak integritas data penilaian kinerja karyawan di perusahaan.
 
 ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
+    (Contoh implementasi pada fitur 4: performance_form.html)
 
-Sebelum
+Sebelum (Vulnerable)
+    Form POST tidak memiliki token CSRF sama sekali. Server tidak dapat membedakan apakah request berasal dari halaman aplikasi yang sah atau dari situs eksternal yang dipaksakan.
 ```
 <!-- performance_form.html versi rentan -->
-<!-- form POST tanpa CSRF token sama sekali -->
 <form method="POST" action="/performance/create/">
     <select name="employee">...</select>
     <input type="text" name="period">
@@ -787,13 +777,13 @@ Sebelum
     <button type="submit">Simpan Penilaian</button>
 </form>
 ```
-Tanpa CSRF token, seorang penyerang dapat membuat halaman HTML berbahaya di domain lain yang secara otomatis mengirimkan POST request ke endpoint `/performance/create/` menggunakan sesi Manager yang sedang aktif. Hasilnya, penilaian palsu dapat dibuat atas nama Manager tersebut tanpa sepengetahuannya. Ini adalah serangan CSRF klasik (CWE-352).
 
-Sesudah
+Sesudah (Secure)
+    Tag `{% csrf_token %}` disisipkan di dalam form. Middleware Django memverifikasi token pada setiap POST request sebelum diproses.
 ```
 <!-- performance_form.html versi aman -->
 <form method="POST">
-    {% csrf_token %}  <!-- Token kriptografis unik, terikat ke sesi aktif -->
+    {% csrf_token %}
     <select name="employee">...</select>
     <input type="text" name="period">
     <select name="rating">...</select>
@@ -802,18 +792,16 @@ Sesudah
 </form>
 ```
 ```
-# django settings.py 
-# CsrfViewMiddleware aktif secara default
+# django settings.py CsrfViewMiddleware aktif secara default
 MIDDLEWARE = [
     # ...
-    'django.middleware.csrf.CsrfViewMiddleware',  # Verifikasi token di sisi server
+    'django.middleware.csrf.CsrfViewMiddleware', # verifikasi token di sisi server
     # ...
 ]
 ```
 
 iii. Penjelasan Teknik Mitigasi:
-
-Teknik mitigasi yang digunakan adalah Synchronizer Token Pattern bawaan Django. Tag `{% csrf_token %}` disisipkan pada form `performance_form.html` yang merupakan satu-satunya form write (POST) pada fitur ini. Middleware `CsrfViewMiddleware` Django kemudian memverifikasi setiap POST request yang masuk. Jika token tidak ada, tidak cocok dengan nilai yang tersimpan di sesi server, atau dimanipulasi, server langsung merespons dengan HTTP 403 Forbidden dan request tidak diproses sama sekali. Hal ini telah diverifikasi oleh dua unit test: `test_csrf_token_present_on_performance_form` (memastikan token hadir di HTML) dan `test_csrf_invalid_token_rejected_on_performance_create` (memastikan token palsu ditolak dengan 403). Untuk perlindungan cross-origin, Django secara default juga memeriksa header `Origin` dan `Referer` pada HTTPS request sehingga request dari domain eksternal yang tidak memiliki token valid akan selalu ditolak.
+    Sistem mencegah serangan CSRF dengan menerapkan Synchronizer Token Pattern bawaan Django. Tag `{% csrf_token %}` disisipkan pada `performance_form.html` yang merupakan satu-satunya form write (POST) pada fitur ini. Saat form dirender, Django menyisipkan sebuah `<input type="hidden">` berisi nilai token unik yang dibuat menggunakan hash kriptografi dan terikat secara spesifik pada session pengguna yang sedang aktif. Middleware `CsrfViewMiddleware` kemudian memverifikasi setiap POST request yang masuk dengan mencocokkan token tersebut. Sebuah situs eksternal tidak mungkin membaca atau menebak token ini karena terhalang oleh aturan Same-Origin Policy pada browser, sehingga request palsu dari domain lain akan selalu gagal. Jika token tidak ada, tidak cocok, atau dimanipulasi, server langsung merespons dengan HTTP 403 Forbidden dan request tidak diproses sama sekali. Hal ini telah diverifikasi oleh dua unit test: `test_csrf_token_present_on_performance_form` (memastikan token hadir di HTML) dan `test_csrf_invalid_token_rejected_on_performance_create` (memastikan token palsu ditolak dengan 403).
 
 5. Fitur Leave (Manajemen Cuti)
 
@@ -998,16 +986,13 @@ Sistem memitigasi terjadinya manipulasi database dengan melarang penggunaan raw 
 4. Fitur Performance Evaluation
 
 i. Penjelasan Vulnerability:
-
-SQL Injection (CWE-89) pada fitur ini dapat terjadi jika query database dibangun dengan cara menggabungkan string dari input pengguna secara langsung (string concatenation). Pada fitur performance, data seperti `employee_id`, `period`, dan `feedback` yang berasal dari form pengguna berpotensi dijadikan vektor serangan. Sebagai contoh, jika penyerang mengirimkan nilai `period` berupa `Q1 2026'; DROP TABLE main_performanceevaluation; --`, seluruh tabel data evaluasi bisa dihapus permanen dari database. Selain itu, pada operasi SELECT, payload seperti `' OR '1'='1' --` dapat digunakan untuk mengekstrak data seluruh karyawan alih-alih hanya data yang dimaksud.
+    SQL Injection (CWE-89) pada fitur ini dapat terjadi jika query database dibangun dengan cara menggabungkan string dari input pengguna secara langsung (string concatenation). Pada fitur performance, data seperti `employee_id`, `period`, dan `feedback` yang berasal dari form pengguna berpotensi dijadikan vektor serangan. Sebagai contoh, jika penyerang mengirimkan nilai `period` berupa `Q1 2026'; DROP TABLE main_performanceevaluation; --`, seluruh tabel data evaluasi bisa dihapus permanen dari database. Selain itu, pada operasi SELECT, payload seperti `' OR '1'='1' --` dapat digunakan untuk mengekstrak data seluruh karyawan alih-alih hanya data yang dimaksud.
 
 ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
-
-(Contoh implementasi pada fitur 4: performance_list dan performance_create)
+    (Contoh implementasi pada fitur 4: performance_list dan performance_create)
 
 Sebelum (Vulnerable)
-
-Raw SQL dengan f-string langsung menggabungkan input pengguna ke dalam perintah SQL. Penyerang bisa menyisipkan karakter khusus untuk mengubah logika atau menghancurkan database.
+    Raw SQL dengan f-string langsung menggabungkan input pengguna ke dalam perintah SQL. Penyerang bisa menyisipkan karakter khusus untuk mengubah logika atau menghancurkan database.
 ```
 # views.py versi rentan
 def performance_list(request):
@@ -1029,8 +1014,7 @@ def performance_create(request):
 ```
 
 Sesudah (Secure)
-
-Seluruh operasi database menggunakan Django ORM. Tidak ada satu pun raw SQL atau string concatenation dalam kode fitur ini.
+    Seluruh operasi database menggunakan Django ORM. Tidak ada satu pun raw SQL atau string concatenation dalam kode fitur ini.
 ```
 # views.py versi aman, hanya menggunakan Django ORM
 @login_required(login_url='login')
@@ -1062,8 +1046,7 @@ def performance_create(request):
 ```
 
 iii. Penjelasan Teknik Mitigasi:
-
-Teknik mitigasi yang digunakan adalah dengan menggunakan Django ORM secara eksklusif untuk seluruh operasi database, mulai dari SELECT (via `.filter()`, `.get()`, `.select_related()`), INSERT (via `.create()`), hingga EXISTS (via `.exists()`). Django ORM di balik layar secara otomatis menghasilkan parameterized queries atau prepared statements, di mana nilai input pengguna dipisahkan sepenuhnya dari struktur perintah SQL. Dengan demikian, meskipun pengguna memasukkan karakter berbahaya seperti `'`, `--`, atau `; DROP TABLE`, karakter-karakter tersebut hanya diperlakukan sebagai nilai data literal, bukan sebagai instruksi SQL. Tidak ada satu pun penggunaan `cursor.execute()` dengan f-string, `raw()` query, atau string concatenation dalam kode fitur ini, sebagaimana telah diverifikasi secara otomatis oleh unit test whitebox `test_sqli_orm_whitebox_performance_views` dan `test_sqli_performance_list_search_no_data_leak`.
+    Teknik mitigasi yang digunakan adalah dengan menggunakan Django ORM secara eksklusif untuk seluruh operasi database, mulai dari SELECT (via `.filter()`, `.get()`, `.select_related()`), INSERT (via `.create()`), hingga EXISTS (via `.exists()`). Django ORM di balik layar secara otomatis menghasilkan parameterized queries atau prepared statements, di mana nilai input pengguna dipisahkan sepenuhnya dari struktur perintah SQL. Dengan demikian, meskipun pengguna memasukkan karakter berbahaya seperti `'`, `--`, atau `; DROP TABLE`, karakter-karakter tersebut hanya diperlakukan sebagai nilai data literal, bukan sebagai instruksi SQL. Tidak ada satu pun penggunaan `cursor.execute()` dengan f-string, `raw()` query, atau string concatenation dalam kode fitur ini, sebagaimana telah diverifikasi secara otomatis oleh unit test whitebox `test_sqli_orm_whitebox_performance_views` dan `test_sqli_performance_list_search_no_data_leak`.
 
 5. Fitur Leave (Manajemen Cuti)
 
