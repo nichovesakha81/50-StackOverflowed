@@ -24,4 +24,5 @@ urlpatterns = [
     path('manage/', stub_view, name='manage_account'),
     path('logout/', stub_view, name='logout'),
     path('accounts/login/', stub_view, name='login'),
+    path('performance/', stub_view, name='performance_list'),
 ]
