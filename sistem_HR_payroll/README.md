@@ -50,7 +50,7 @@ ii. Snippet Kode Sebelum (Vulnerable) vs Sesudah (Secure):
 
 Sebelum (Vulnerable)
 
-Kode ini rentan terhadap serangan XSS karena menggunakan filter |safe yang membuat input pengguna dirender langsung sebagai HTML tanpa escaping. Selain itu, data pengguna langsung dimasukkan ke dalam atribut JavaScript onclick tanpa proteksi, sehingga karakter seperti ' dapat memutus string dan menyisipkan script berbahaya.
+Kode ini rentan terhadap serangan XSS karena menggunakan filter |safe yang membuat input pengguna dirender langsung sebagai HTML tanpa escaping. Selain itu, data pengguna langsung dimasukkan ke dalam atribut JavaScript onclick tanpa proteksi sehingga karakter seperti ' dapat memutus string dan menyisipkan script berbahaya.
 
 ```
 <td class="p-3">
@@ -1169,7 +1169,7 @@ Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasil
 5. Clone repository ke komputer lokal menggunakan perintah:
 git clone https://github.com/nichovesakha81/50-StackOverflowed.git
 6. Setelah proses clone selesai, masuk ke folder project:
-  cd TK3-StackOverflowed\sistem_HR_payroll
+  cd 50-StackOverflowed\sistem_HR_payroll
   cd sistem_HR_payroll
 7. Buat virtual environment untuk Django dengan memasukkan perintah:
   python -m venv venv
