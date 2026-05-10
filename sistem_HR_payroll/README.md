@@ -1213,6 +1213,8 @@ git clone https://github.com/nichovesakha81/50-StackOverflowed.git
 13. Maka, sekarang anda sudah masuk ke dalam landing page aplikasi kami, yaitu halaman login
 ![alt text](image/login.png)
 
+Untuk melakukan testing pada modul/fitur absensi, Anda diharuskan menggunakan versi django yang compatible. Jika anda menggunakan python versi 3.12, anda dapat menggunakan package django yang terdapat di requirements.txt. Namun, jika python anda versi >=3.14, anda diharuskan menggunakan django versi >=5.2 (pip install "django>=5.2,6.0")
+
 Anda tidak dapat melakukan registrasi atau membuat akun sendiri karena seluruh akun hanya dapat dibuat oleh admin. Oleh karena itu, untuk penggunaan awal Anda dapat login menggunakan beberapa akun yang telah disediakan. Sistem memiliki total 5 role, yaitu admin, manager, HR, finance, dan employee. Seluruh akun menggunakan password default yang sama, yaitu password123.
 
 Berikut daftar username yang valid untuk login:
