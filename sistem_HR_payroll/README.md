@@ -1229,3 +1229,4 @@ Berikut daftar username yang valid untuk login:
 Username merepresentasikan role masing-masing pengguna. Jika ingin login sebagai employee, gunakan akun seperti budi_emp, siti_emp, atau agus_emp. Jika ingin login sebagai manager, gunakan manager atau manager2. Untuk role lainnya dapat menggunakan username yang sesuai, seperti admin, hr, atau finance.
 
 # Video Demo dan Penjelasan
+https://youtu.be/vPM3DynTEu4?si=qWfvn69dz4UxUIeq
