@@ -1172,11 +1172,11 @@ Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh 
 ![alt text](image/csrf-02-absensi.png)
 
 16. TC-CSRF-03  
-![alt text](image/csrf-03-absensi.png)
-![alt text](image/csrf-03-payroll.png)
+![alt text](image/csrf-03-absensi.png) 
+![alt text](image/csrf-03-payroll.png) -> Bukti sistem menolak request dari luar domain.
 
 17. TC-CSRF-04j  
-![alt text](image/csrf-04j-payroll.png)
+![alt text](image/csrf-04j-payroll.png) -> Bukti endpoint update payroll berhasil diblokir dari serangan.
 ![alt text](image/csrf-04-performance.png)
 
 Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasilan testcase pada unit test yang terdapat di file tests.py pada masing-masing fitur atau aplikasi. 
