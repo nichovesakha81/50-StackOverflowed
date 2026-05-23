@@ -218,7 +218,7 @@ def delete_leave_request(request, leave_id):
 
 	# Hanya owner yang bisa delete
 	# user dengan role HR yang bisa delete siapa saja
-	allowed = (request.user == leave_request.employee)
+	allowed = (request.user == leave_request.employee) or _is_hr(request.user)
 	# Jika user tidak punya permission
 	if not allowed:
 		# Error message

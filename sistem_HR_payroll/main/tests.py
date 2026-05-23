@@ -121,16 +121,16 @@ class CodeInjectionTests(TestCase):
     # TC-CI-03
     def test_ci_03_template_injection_ssti(self):
         # di Django, SSTI biasanya mengeksekusi ekspresi di dalam {}
-        payloads = ["{{7*7}}", "{{config.SECRET_KEY}}", "{% debug %}"]
+        payloads = ["{{ 98765+1 }}", "{{config.SECRET_KEY}}", "{% debug %}"]
         for payload in payloads:
             with self.subTest(payload=payload):
                 # masukkan payload dari search
                 resp = self.client.get(self.target_url, {'q': payload})
                 content = resp.content.decode('utf-8')
-                if payload == "{{7*7}}":
-                    # jika rentan SSTI, template engine akan mengeksekusi 7*7 menjadi 49
-                    self.assertNotIn("49", content, "FAIL: SSTI tereksekusi! Hasil evaluasi matematika muncul.")
-                    self.assertIn("{{7*7}}", content, "FAIL: Input literal tidak ditampilkan.")
+                if payload == "{{ 98765+1 }}":
+                    # jika rentan SSTI, template engine akan mengeksekusi 98765+1 menjadi 98766
+                    self.assertNotIn("98766", content, "FAIL: SSTI tereksekusi! Hasil evaluasi matematika muncul.")
+                    self.assertIn("{{ 98765+1 }}", content, "FAIL: Input literal tidak ditampilkan.")
                 elif payload == "{{config.SECRET_KEY}}":
                     # cek isi SECRET_KEY nya beneran bocor atau ngga
                     self.assertNotIn(settings.SECRET_KEY, content, "FAIL: Konfigurasi sistem bocor akibat SSTI!")
