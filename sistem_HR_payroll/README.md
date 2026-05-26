@@ -1454,7 +1454,7 @@ Berikut adalah klasifikasi tingkat risiko yang digunakan sebagai standar penilai
 ### 4. Summary
 Bagian ini menjabarkan ringkasan dari hasil pengujian keamanan aplikasi dengan metode white box terhadap aplikasi Sistem HR & Payroll Perusahaan.
 
-* **Target URL:** `http://127.0.0.1:8000/` dam seluruh sub-rutenya `/*`
+* **Target URL:** `http://127.0.0.1:8000/` dan seluruh sub-rutenya `/*`
 * **Metode:** Manual Analysis & Automated Analysis (menggunakan ZAProxy & Nmap)
 
 Berdasarkan pengujian mendalam terhadap 4 parameter keamanan utama yang diwajibkan, yaitu Code Injection, Broken Authentication, CSRF, dan SQL/Database Injection, sistem keamanan aplikasi berhasil menahan seluruh simulasi serangan. Hal ini membuktikan bahwa implementasi *secure coding* pada aplikasi telah berjalan dengan baik.
@@ -1726,6 +1726,123 @@ CWE: CWE-204 (Observable Response Discrepancy)
 2. Melakukan login kembali menggunakan username yang valid tetapi dengan password yang salah.
 ![alt text](image/ba-05-pma.png)
 3. Membandingkan kedua pesan error yang ditampilkan dan memastikan bahwa keduanya identik serta tidak memberikan petunjuk mengenai keberadaan username di dalam sistem. Sistem dinyatakan aman karena kedua skenario kegagalan login menampilkan pesan error yang sama, yaitu "Username atau password salah." Aplikasi tidak membocorkan informasi apakah suatu username terdaftar di sistem atau tidak sehingga teknik user enumeration tidak dapat diterapkan.
+
+### 3. Cross-Site Request Forgery (CSRF) in the Application
+
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Reference No:** | WEB_VUL_03 |
+| **Risk Rating:** | High |
+| **Status:** | Mitigated | 
+| **Tools Used:** | Browser Developer Tools (Chrome DevTools), Dokumen HTML Eksternal (csrf_attack.html), Testing Endpoint Manual |
+
+**Vulnerability Description:** 
+
+Cross-Site Request Forgery (CSRF) adalah jenis kerentanan keamanan web di mana penyerang memanipulasi browser target untuk mengirimkan permintaan yang tidak sah (unauthorized request) ke aplikasi web atas nama pengguna yang sudah terautentikasi. Kerentanan ini mengeksploitasi sifat dasar browser yang secara otomatis menyertakan kredensial sesi seperti session cookies pada setiap permintaan HTTP yang dikirimkan ke domain target, meskipun permintaan tersebut dipicu dari situs pihak ketiga yang berbeda (cross-origin). 
+
+Dalam konteks aplikasi HR dan Payroll ini, serangan CSRF dapat terjadi jika sistem menerima permintaan POST untuk mengubah data tanpa memvalidasi identitas dan niat sadar dari pengguna yang mengirimkannya. Penyerang dapat membuat halaman web berbahaya yang dirancang khusus untuk mengirimkan parameter form tertentu secara otomatis ke server lokal aplikasi. Saat pengguna dengan hak akses tinggi (seperti HR atau Finance) membuka halaman berbahaya tersebut dalam keadaan sesi login yang masih aktif, browser akan mengeksekusi request tersebut dengan hak akses penuh pengguna tersebut tanpa adanya konfirmasi lebih lanjut.
+
+**Vulnerable URLs / Target Endpoints:**
+
+Potensi serangan ini menargetkan seluruh rute fungsionalitas yang melakukan modifikasi data atau operasi menulis (state-changing operations) menggunakan metode HTTP POST, misalnya pada modul payroll:
+* POST /payroll/generate/ (Fungsi pembuatan draf gaji baru oleh role HR)
+* POST /payroll/update/<uuid:payroll_id>/ (Fungsi pengubahan nilai draf gaji oleh role HR)
+* POST /payroll/approve/<uuid:payroll_id>/ (Fungsi persetujuan pembayaran gaji oleh role Finance)
+
+**Implications / Consequences of not Fixing the Issue:**
+
+Konsekuensi dari tidak dimitigasinya kerentanan CSRF pada modul Payroll memiliki tingkat risiko finansial yang sangat fatal. Jika celah ini dibiarkan terbuka, beberapa skenario eksploitasi berbahaya yang dapat merugikan integritas finansial perusahaan seperti:
+
+1. Manipulasi nilai kompensasi gaji, di mana penyerang dapat memanfaatkan sesi aktif milik user HR untuk mengubah komponen draf gaji secara sepihak. Dengan menembak endpoint POST /payroll/update/<uuid:payroll_id>/, penyerang dapat menaikkan nilai tunjangan (allowance) atau memangkas nilai potongan (deduction) karyawan tertentu secara tidak sah.
+2. Pencairan dana ilegal melalui manipulasi tautan eksternal, penyerang dapat memicu persetujuan draf gaji secara otomatis pada akun Finance melalui rute /payroll/approve/<uuid:payroll_id>/.
+3. Ancaman malicious insider, di mana penyerang internal (malicious insider) yang memiliki akses atau berhasil mendapatkan URL spesifik beserta UUID dari draf gaji yang valid dapat menyusun form serangan yang sangat presisi untuk membajak data penggajian sistem.
+
+Seluruh aktivitas manipulasi data ini akan terekam di dalam basis data aplikasi dan Audit Log seolah-olah dilakukan secara sadar oleh personil HR atau Finance yang sah, sehingga dapat mengacaukan validitas audit internal.
+
+**Remediation & Suggested Countermeasures:**
+Aplikasi Sistem HR & Payroll ini telah menerapkan strategi defense in depth untuk memastikan seluruh rute POST aman dari manipulasi cross-origin dengan cara:
+
+1. Penerapan Synchronizer Token Pattern, di mana pada sisi frontend, setiap formulir input yang melakukan operasi menulis telah disisipkan template tag {% csrf_token %} secara eksplisit. Mekanisme ini bertugas untuk menyuntikkan token rahasia yang unik, terenkripsi, dan berbeda untuk setiap sesi pengguna ke dalam elemen form secara otomatis sebagai hidden input.
+2. Validasi Middleware, di mana pada sisi backend, aplikasi mengaktifkan komponen django.middleware.csrf.CsrfViewMiddleware di dalam konfigurasi global aplikasi. Middleware ini bertugas sebagai penjaga gerbang utama yang melakukan cross validation terhadap token yang dikirimkan oleh klien dengan token yang tersimpan pada sesi server. Jika ada ketidakcocokan atau tokennya tidak ada, request langsung diblokir di awal koneksi.
+3. Dekorator proteksi yang spesifik, di mana view penting pada sistem juga dilindungi dengan dekorator @csrf_protect untuk memaksimalkan perlindungan token di tingkat controller.
+4. Verifikasi Header Origin dan Referer, di mana sistem melakukan pemeriksaan ketat terhadap Header Origin dan Referer pada setiap request POST yang masuk. Header Origin menginformasikan domain asal dari mana request dipicu, sedangkan Referer menginformasikan URL halaman sebelumnya. Jika request berasal dari luar domain aplikasi atau memuat nilai null origin, sistem akan mendeteksi anomali sumber tersebut dan langsung memutus koneksi sebelum masuk ke logika fitur.
+
+**References:**
+* CWE-352: Cross-Site Request Forgery (CSRF)
+* OWASP Top 10: Anti-CSRF Mitigation Patterns
+
+#### **Proof of Concept (PoC) & Test Execution:**
+
+**1. TC-CSRF-01: CSRF Token Presence on Forms**
+
+Langkah Pengujian:
+1. Melakukan login ke dalam sistem menggunakan akun kredensial yang valid dengan role HR.
+2. Membuka halaman formulir Generate Payroll pada rute /payroll/generate/ atau halaman Update Payroll pada rute /payroll/update/<uuid:payroll_id>/.
+3. Mengklik kanan pada area form di browser, lalu memilih menu Inspect Element untuk membuka Chrome Developer Tools dan melihat struktur kode HTML form yang dirender.
+
+Hasil: Sistem dinyatakan aman karena di dalam elemen <form> yang menggunakan metode POST, ditemukan sebuah input tersembunyi yang dibuat secara otomatis oleh backend, yaitu <input type="hidden" name="csrfmiddlewaretoken" value="[nilai_token_rahasia]">. Elemen ini juga terimplementasi secara konsisten pada form Update Payroll.
+
+Kesimpulan: MITIGATED. Keberadaan token kriptografis unik ini memastikan bahwa formulir memiliki parameter wajib yang tidak dapat ditebak oleh pihak ketiga.
+
+Bukti Foto terkait TC-CSRF-01  
+![alt text](image/csrf-01-payroll.png)
+![alt text](image/csrf-01-pma.png)
+![alt text](image/csrf-01-performance.png)
+![alt text](image/csrf-01-absensi.png)
+
+**2. TC-CSRF-02: Request dengan CSRF Token Invalid Ditolak**
+
+Langkah Pengujian:
+1. Berada pada halaman form Payroll dengan sesi login HR yang aktif.
+2. Membuka Chrome Developer Tools (Inspect Element) pada bagian hidden input csrfmiddlewaretoken.
+3. Melakukan manipulasi langsung pada sisi klien dengan mengubah satu karakter saja pada value token asli yang tertera di browser devtools tersebut untuk menjadikannya tidak valid.
+4. Mengklik tombol Submit untuk mengirimkan data draf gaji ke server dengan token yang telah dimanipulasi tersebut.
+
+Hasil: Server mendeteksi bahwa token yang dikirimkan telah mengalami perubahan dan tidak lagi cocok dengan token sesi di sisi server. Permintaan langsung digagalkan dan server mengembalikan respons kesalahan HTTP 403 Forbidden. Logika fungsi pada modul Payroll tidak dieksekusi sama sekali.
+
+Kesimpulan: MITIGATED. Pengujian ini membuktikan bahwa sistem memiliki kemampuan validasi yang sensitif terhadap keaslian token dan menolak segala bentuk modifikasi token dari sisi klien.
+
+Bukti Foto terkait TC-CSRF-02  
+![alt text](image/csrf-02-payroll.png)
+![alt text](image/csrf-02-pma.png)
+![alt text](image/csrf-02-performance.png)
+![alt text](image/csrf-02-absensi.png)
+
+**3. TC-CSRF-03 & TC-CSRF-04j: Simulasi Cross-Origin Request pada Modul Finansial**
+
+Kedua test case ini dapat digabungkan secara praktis untuk menghasilkan simulasi serangan. TC-CSRF-03 mewakili metode vektor serangan dari luar domain (Cross-Origin Request), sementara TC-CSRF-04j mewakili target eksploitasinya, yaitu manipulasi nilai gaji pada sistem (Fitur Update Payroll).
+
+Langkah Pengujian:
+1. Menyiapkan sebuah file HTML dummy (csrf_attack.html) yang berlokasi di luar domain aplikasi lokal. File ini memuat form POST tersembunyi yang langsung menargetkan endpoint pembaruan draf gaji, dengan payload allowance (tunjangan) yang dimanipulasi menjadi nilai ekstrem.
+2. Kode payload serangan yang digunakan adalah sebagai berikut:
+```
+<html>
+  <body>
+    <h1>Simulasi Web Hacker, Ngebajak Gaji!</h1>
+    <form action="http://127.0.0.1:8000/payroll/update/0a6f12a6-dfe2-45d4-8466-e042f71898e2/" method="POST">
+        <input type="hidden" name="employee_id" value="12345-67890">
+        <input type="hidden" name="period" value="Hacked 2026">
+        <input type="hidden" name="allowance" value="99999999">
+        <input type="hidden" name="deduction" value="0">
+        <input type="submit" value="Klik untuk Klaim Bonus!">
+    </form>
+  </body>
+</html>
+```
+3. Memastikan sesi login pengguna dengan otorisasi HR sedang aktif di browser.
+4. File csrf_attack.html dibuka pada tab browser baru, lalu tombol "Klik untuk Klaim Bonus!" ditekan untuk memicu eksekusi request secara paksa menggunakan cookie sesi HR yang sah.
+
+Hasil: Meskipun browser mengirimkan cookie sesi secara otomatis, server langsung mendeteksi ketiadaan parameter otentikasi csrfmiddlewaretoken dan anomali pada Header Origin. Server seketika menghentikan proses koneksi dan melempar respons HTTP 403 Forbidden. Pengecekan pada database mengonfirmasi bahwa nilai tunjangan gaji tidak berubah menjadi 99999999.
+
+Kesimpulan: MITIGATED. Eksploitasi pembajakan data finansial berhasil digagalkan. Sistem terbukti aman dari manipulasi eksternal berkat validasi ketat dari lapisan middleware sebagai pelindung.
+
+Bukti Foto terkait TC-CSRF-03  
+![alt text](image/csrf-03-absensi.png) 
+![alt text](image/csrf-03-payroll.png) -> Bukti sistem menolak request dari luar domain.
+
+Bukti Foto terkait TC-CSRF-04j  
+![alt text](image/csrf-04j-payroll.png) -> Bukti endpoint update payroll berhasil diblokir dari serangan.
+![alt text](image/csrf-04-performance.png)
 
 ### 5. Missing security headers
 
