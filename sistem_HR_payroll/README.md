@@ -1183,8 +1183,8 @@ Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh 
 
 Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasilan testcase pada unit test yang terdapat di file tests.py pada masing-masing fitur atau aplikasi. 
 
-Bukti Final Eksekusi Unit Test dan Security Test (144/144 Passed)
-![alt text](image/Final-Test-Results-144-OK.png)
+Bukti Final Eksekusi Unit Test dan Security Test (150/150 Passed)
+![alt text](image/Final-Test-Results-150-OK.png)
 
 ## Petunjuk Instalasi
 1. Buka repository GitHub berikut: https://github.com/nichovesakha81/50-StackOverflowed.git
@@ -1239,22 +1239,88 @@ https://youtu.be/vPM3DynTEu4?si=qWfvn69dz4UxUIeq
 
 ## Laporan Unit Testing
 
-### Metodologi Unit Testing
+### 1. Introduction
+Dokumen ini berisi laporan hasil unit testing yang dilakukan pada aplikasi Sistem HR & Payroll milik kelompok StackOverflowed. Laporan ini dibuat sebagai bagian dari proses pengecekan apakah aplikasi sudah aman dan berjalan sesuai fungsi yang diharapkan, terutama setelah sebelumnya dilakukan pengujian melalui penetration testing. Dalam konteks ini, unit testing tidak hanya dipakai untuk memastikan fitur aplikasi berjalan sesuai, tetapi juga untuk mengecek apakah mekanisme keamanan yang sudah dipasang benar-benar bekerja. Beberapa keamanan yang diuji antara lain perlindungan terhadap SQL Injection, Code Injection/XSS, Broken Authentication, dan CSRF.
+
+### 2. Objective
+Tujuan utama unit testing ini adalah memastikan secara otomatis bahwa seluruh mekanisme keamanan di aplikasi sudah berjalan dengan benar dan konsisten. Selain itu, pengujian ini juga bertujuan untuk:
+
+1. Membuktikan bahwa penerapan secure coding di setiap fitur sudah berhasil mengurangi empat jenis kerentanan yang diuji, yaitu Code Injection (XSS/SSTI), Broken Authentication, CSRF, dan SQL/Database Injection.
+2. Mengecek bahwa logika bisnis dan aturan akses berdasarkan peran pengguna (Role-Based Access Control/RBAC) sudah sesuai dengan desain aplikasi.
+3. Menghasilkan test suite yang bisa dijalankan ulang kapan saja sebagai bagian dari quality assurance di masa depan.
+4. Menyediakan dokumentasi terstruktur yang menghubungkan setiap test case dengan kategori kerentanan yang diuji, supaya cakupan pengujian mudah ditelusuri.
+
+### 3. Scope
+Bagian ini menjelaskan ruang lingkup dan batasan pengujian unit testing yang dilakukan.
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| Nama Aplikasi | Sistem HR & Payroll Perusahaan |
+| URL | http://127.0.0.1:8000/ (Local Environment) |
+| Framework Pengujian | Django TestCase (django.test.TestCase), terintegrasi dengan unittest bawaan Python |
+| Catatan | Seluruh pengujian dijalankan pada environment lokal menggunakan database SQLite in-memory yang terpisah, sehingga tidak memengaruhi data pada database utama aplikasi. |
+
+#### 3.1. Assessment Attribute(s)
+
+| Parameter | Value | Keterangan |
+| :--- | :--- | :--- |
+| Testing Approach | White-box & Black-box | Pengujian dilakukan dengan melihat source code secara langsung (white-box) dan juga lewat simulasi request HTTP seperti pengguna biasa (black-box) |
+| Target Criticality | Critical | Aplikasi memproses data sensitif seperti data personal karyawan, draf penggajian, dan riwayat absensi |
+| Assessment Nature | Comprehensive & Automated | Seluruh test case dijalankan secara otomatis dan dapat diulang dengan hasil yang sama |
+| Proof of Concept (PoC) | Attached via test output | Bukti pengujian ditunjukkan lewat hasil eksekusi test suite dan screenshot hasil running test |
+
+#### 3.2. Fitur yang Diuji
+
+| Aplikasi (Django App) | Fitur | Jumlah Test |
+| :--- | :--- | :--- |
+| `main` | Manage User Account & Payroll | 30 |
+| `absensi` | Fitur Absensi | 62 |
+| `pengajuan_cuti` | Fitur Leave (Manajemen Cuti) | 26 |
+| `performance` | Fitur Performance Evaluation | 19 |
+| **Total** | | **150** |
+
+### 4. Summary
+
+Bagian ini merangkum hasil keseluruhan dari proses unit testing yang telah dilakukan pada aplikasi Sistem HR & Payroll.
+
+* **Target URL:** `http://127.0.0.1:8000/` dan seluruh sub-rutenya `/*`
+* **Metode:** Automated Testing menggunakan Django Test Framework dengan pendekatan White-box dan Black-box
+
+Dari total **150 unit test** yang dijalankan, **seluruhnya berhasil lulus (PASSED)** tanpa ada failure maupun error. Hasil ini membuktikan bahwa implementasi secure coding pada seluruh fitur aplikasi telah berhasil memitigasi empat kategori kerentanan utama yang diuji.
+
+**Total: 150/150 Tests Passed**
+
+| Kategori Pengujian | Jumlah Test | Status |
+| :--- | :--- | :--- |
+| **SQL/Database Injection Prevention** | 11 | Passed |
+| **Code Injection / XSS / SSTI Prevention** | 15 | Passed |
+| **Broken Authentication Mitigation** | 10 | Passed |
+| **CSRF Protection** | 13 | Passed |
+| **Fungsionalitas & Logika Bisnis** | Sisa test | Passed |
+
+### 5. Metodologi Unit Testing
 
 **Framework:** 
-Django TestCase (django.test.TestCase), yang terintegrasi dengan modul unittest bawaan Python.
+Django TestCase (django.test.TestCase), yang terhubung dengan modul unittest dari Python.
 
-Unit testing pada aplikasi Sistem HR & Payroll dilakukan menggunakan Django Test Framework. Setiap test case dirancang sebagai pengujian otomatis yang dapat dijalankan berulang kali tanpa konfigurasi manual, sehingga hasil pengujian bersifat konsisten dan dapat direproduksi. Pengujian dilakukan dengan menggabungkan dua pendekatan, yaitu:
+PPengujian unit pada aplikasi ini dirancang agar dapat dijalankan berulang kali tanpa memerlukan konfigurasi ulang. Dengan demikian, hasil pengujian menjadi konsisten dan dapat diulang kapan pun dibutuhkan. Secara umum, pengujian dilakukan dengan dua pendekatan, yaitu:
 
 * **Black-box testing:** 
-Menguji perilaku aplikasi melalui endpoint HTTP dengan mengirimkan request dan memverifikasi response yang dihasilkan (status code, konten halaman, redirect, dan isi context). Pendekatan ini digunakan untuk memverifikasi perilaku aplikasi dari sudut pandang pengguna, misalnya memastikan pengguna anonim di-redirect ke halaman login, request tanpa token CSRF ditolak dengan status 403, atau payload berbahaya tidak dirender sebagai HTML aktif.
+Pendekatan ini digunakan untuk menguji aplikasi dari sudut pandang pengguna. Pengujian dilakukan dengan mengirim request HTTP ke endpoint tertentu, kemudian memeriksa respons yang dikembalikan oleh aplikasi, seperti status code, isi halaman, redirect, dan data context. Contohnya, pengujian ini memastikan bahwa pengguna yang belum login akan diarahkan ke halaman login, request tanpa token CSRF ditolak, dan payload berbahaya tidak dirender sebagai HTML aktif.
 
 * **White-box testing:** 
-Memverifikasi kondisi internal aplikasi, seperti memastikan password tersimpan dalam bentuk hash (bukan plaintext), memastikan sanitasi data dilakukan pada level model sebelum disimpan ke database, serta melakukan inspeksi langsung terhadap source code (views.py) untuk memastikan tidak ada pola raw SQL yang berbahaya. Pendekatan ini digunakan untuk memverifikasi bahwa mekanisme keamanan benar-benar diterapkan pada level kode, bukan hanya pada hasil akhirnya.
+Pendekatan ini digunakan untuk memeriksa bagian internal aplikasi secara langsung. Contohnya, memastikan password disimpan dalam bentuk hash, memverifikasi bahwa sanitasi data dilakukan sebelum data disimpan ke database, serta meninjau source code view untuk memastikan tidak ada penggunaan raw SQL yang berbahaya. Dengan cara ini, keamanan tidak hanya terlihat dari output aplikasi, tetapi juga dari cara implementasi kodenya.
 
-Teknik pengujian yang digunakan mencakup pengujian pada beberapa level, yaitu unit fungsi (menguji fungsi sanitize_text_input dan validate_notes secara terisolasi), unit model (menguji perilaku model.save(), property, dan validasi clean()), unit form (menguji validasi ClockInForm dan ClockOutForm), view dan integration (menguji request-response melalui Django test Client), serta integration end-to-end (menguji alur lengkap clock in hingga clock out). Untuk pengujian keamanan, digunakan teknik khusus seperti Client(enforce_csrf_checks=True) untuk memverifikasi proteksi CSRF dan subTest() untuk menguji banyak payload sekaligus.
+Secara teknis, pengujian mencakup beberapa level, yaitu:
 
-Setiap test diberi label kategori (seperti 1a, 1b, 3a, 3b, 4a, Least Privilege, dan Input Validation) yang merujuk pada aspek keamanan atau validasi yang sedang diuji, sehingga keterkaitan antara test case dengan kategori kerentanan dapat ditelusuri dengan jelas.
+* Unit fungsi, misalnya fungsi sanitize_text_input dan validate_notes
+* Unit model, misalnya perilaku model.save(), property, dan validasi clean()
+* Unit form, misalnya validasi ClockInForm dan ClockOutForm
+* View dan integration test, yaitu pengujian request-response melalui Django test client
+* End-to-end integration, misalnya alur lengkap clock in hingga clock out
+
+Untuk pengujian CSRF, digunakan Client(enforce_csrf_checks=True) agar validasi token benar-benar aktif selama pengujian berlangsung. Sementara itu, subTest() digunakan untuk menguji banyak payload dalam satu test case tanpa harus menulis test terpisah satu per satu.
+
+Setiap test diberi label kategori seperti 1a, 1b, 3a, 3b, 4a, Least Privilege, dan Input Validation. Label ini digunakan untuk menunjukkan aspek keamanan atau validasi mana yang sedang diuji, sehingga pemetaan antara test case dan kategori kerentanan menjadi lebih mudah dipahami.
 
 **Perintah eksekusi:**
 
@@ -1264,14 +1330,14 @@ python manage.py test --verbosity=2
 
 **Konfigurasi test environment:**
 
-* Database yang digunakan adalah SQLite in-memory (file:memorydb_default?mode=memory&cache=shared), sehingga pengujian berjalan terisolasi dan tidak memengaruhi database aplikasi yang sebenarnya.
-* Seluruh migrasi basis data, baik dari aplikasi internal (main, absensi, pengajuan_cuti, performance) maupun modul bawaan Django (auth, contenttypes, admin, sessions), diterapkan secara otomatis pada database test sebelum pengujian dimulai.
-* Cache dibersihkan (cache.clear()) pada setiap tearDown untuk mencegah mekanisme rate limiting login terbawa antar test case.
-* Pemeriksaan sistem sebelum eksekusi menghasilkan System check identified no issues (0 silenced), yang menandakan tidak ada masalah konfigurasi yang terdeteksi.
+* Database yang digunakan adalah SQLite in-memory (file:memorydb_default?mode=memory&cache=shared), sehingga setiap pengujian berjalan secara terisolasi dan tidak memengaruhi database utama aplikasi.
+* Seluruh migrasi database diterapkan otomatis sebelum pengujian dimulai, baik untuk aplikasi internal (main, absensi, pengajuan_cuti, performance) maupun modul bawaan Django (auth, contenttypes, admin, sessions).
+* Cache dibersihkan dengan cache.clear() pada setiap tearDown untuk mencegah state seperti rate limiting login ikut terbawa ke test case berikutnya.
+* Sebelum pengujian dijalankan, system check tidak menemukan masalah apa pun (System check identified no issues (0 silenced)).
 
 ### Struktur Test
 
-Pengujian unit dibagi berdasarkan aplikasi (Django app) yang merepresentasikan masing-masing fitur utama. Total terdapat **144 unit test** yang tersebar pada empat aplikasi sebagai berikut:
+Pengujian dibagi berdasarkan aplikasi Django yang merepresentasikan masing-masing fitur utama. Total terdapat 150 unit test yang tersebar pada empat aplikasi sebagai berikut:
 
 | Aplikasi (Django App) | Fitur | Jumlah Test | Fokus Pengujian |
 | :--- | :--- | :--- | :--- |
@@ -1279,7 +1345,7 @@ Pengujian unit dibagi berdasarkan aplikasi (Django app) yang merepresentasikan m
 | main | Fitur Manage Account dan Payroll | 30 | Autentikasi, hashing password, CRUD user, RBAC, Segregation of Duties, IDOR, XSS/SSTI, SQL Injection, CSRF |
 | pengajuan_cuti | Fitur Leave (Manajemen Cuti) | 26 | Pengajuan dan review cuti, sanitasi reason, RBAC, validasi status, XSS, CSRF |
 | performance | Fitur Performance Evaluation | 19 | Pembuatan dan pembacaan penilaian, least privilege, escaping feedback, SSTI, SQL Injection, CSRF |
-| **Total** | | **144** | |
+| **Total** | | **150** | |
 
 Rincian kelas test pada masing-masing aplikasi:
 
@@ -1302,34 +1368,36 @@ Hasil akhir dari eksekusi unit test adalah sebagai berikut:
 
 ```
 ----------------------------------------------------------------------
-Ran 144 tests in 75.340s
+Ran 150 tests in 363.201s
 
 OK
 ```
 
-**Seluruh 144 unit test berhasil lulus (PASSED).** Tidak ditemukan satu pun test yang gagal (failure) maupun mengalami error selama eksekusi. Hal ini membuktikan bahwa seluruh fungsi utama aplikasi serta mekanisme keamanan yang diimplementasikan telah berjalan sesuai dengan yang diharapkan.
+Hasil tersebut menunjukkan bahwa seluruh **150 test berhasil lulus**. Tidak ada satu pun test yang gagal (failure) maupun error selama proses pengujian. Ini membuktikan bahwa fungsi utama aplikasi beserta mekanisme keamanannya telah berjalan sesuai dengan harapan.
 
-![alt text](image/Final-Test-Results-144-OK.jpg)
+![alt text](image/Final-Test-Results-150-OK.png)
 
 ### Detail Test Case per Kategori Keamanan
 
-Sesuai dengan instruksi tugas, pengujian unit difokuskan untuk memverifikasi mitigasi terhadap empat kategori kerentanan utama, yaitu Code Injection, Broken Authentication, CSRF, dan SQL/Database Injection. Berikut adalah pemetaan unit test berdasarkan keempat kategori tersebut.
+Pengujian unit difokuskan untuk memverifikasi mitigasi terhadap empat kategori kerentanan utama, yaitu Code Injection, Broken Authentication, CSRF, dan SQL/Database Injection. Berikut adalah pemetaan unit test berdasarkan masing-masing kategori tersebut.
 
 #### A. SQL Injection Prevention
 
-Pengujian pada kategori ini memastikan bahwa input pengguna tidak dapat memanipulasi struktur query basis data, serta memverifikasi secara white-box bahwa seluruh interaksi basis data menggunakan Django ORM (parameterized query).
+Pengujian pada kategori ini bertujuan memastikan bahwa input pengguna tidak dapat digunakan untuk memanipulasi struktur query database. Di sisi white-box, juga dilakukan pemeriksaan langsung untuk memastikan bahwa seluruh interaksi dengan database menggunakan Django ORM dan bukan raw SQL.
 
 | Test Case | Aplikasi | Verifikasi |
 | :--- | :--- | :--- |
-| test_sqli_01_login_bypass | main | Beberapa payload SQL injection klasik (' OR '1'='1' --, admin'--, dan lainnya) diuji pada form login; tidak satu pun yang dapat mem-bypass autentikasi maupun membuat pengguna ter-autentikasi. |
-| test_sqli_02_data_extraction_union | main | Payload UNION SELECT pada kolom pencarian Manage Account tidak dapat mengekstrak data; hash password, error SQL (OperationalError, ProgrammingError), dan traceback dipastikan tidak bocor ke response. |
-| test_sqli_03_orm_only_whitebox | main | Inspeksi white-box terhadap views.py menggunakan regex untuk memastikan tidak ada pola raw SQL berbahaya, seperti cursor.execute() dengan f-string atau string concatenation, maupun raw() dengan format string. |
+| test_sqli_01_login_bypass | main | Beberapa payload SQL injection klasik seperti (' OR '1'='1' --, admin'--, dan lainnya) diuji pada form login, tetapi tidak dapat digunakan untuk melewati autentikasi. |
+| test_sqli_02_data_extraction_union | main | Payload UNION SELECT pada kolom pencarian Manage Account tidak dapat digunakan untuk mengekstrak data. Hash password, error SQL, dan traceback juga tidak muncul pada response. |
+| test_sqli_03_orm_only_whitebox | main | Source code views.py diperiksa menggunakan regex untuk memastikan tidak ada pola raw SQL berbahaya, seperti cursor.execute() dengan f-string atau string concatenation. |
+| test_create_user_endpoint_handles_sql_like_payload_safely | main | Endpoint create user pada manage-account diuji dengan payload mirip SQL injection, dan data tetap tersimpan normal tanpa error SQL atau perubahan struktur tabel. |
+| test_update_user_endpoint_handles_sql_like_payload_safely | main | Endpoint edit user pada manage-account diuji dengan payload mirip SQL injection, dan update data tetap berhasil tanpa raw SQL atau kebocoran error. |
 | test_sql_injection_in_filter_status | absensi | Parameter filter status berisi payload present' OR '1'='1 tetap menghasilkan response normal (200), bukan server error, karena diproses melalui ORM. |
-| test_sql_injection_in_notes_field | absensi | Payload '; DROP TABLE absensi_attendance; -- pada field notes tidak menghapus tabel; data diperlakukan sebagai literal string oleh ORM. |
+| test_sql_injection_in_notes_field | absensi | Payload '; DROP TABLE absensi_attendance; -- pada field notes tidak menghapus tabel dan hanya diperlakukan sebagai teks biasa. |
 | test_filter_by_date_range_uses_orm | absensi | Filter rentang tanggal menggunakan parameterized query melalui ORM dan menghasilkan data yang benar sesuai rentang. |
 | test_orm_used_no_raw_sql_in_clock_in_query | absensi | View clock in dipastikan berjalan menggunakan ORM tanpa menimbulkan exception akibat raw SQL. |
-| test_sqli_orm_whitebox_performance_views | performance | Inspeksi white-box terhadap views.py modul performance untuk memastikan tidak ada raw SQL berbahaya. |
-| test_sqli_performance_list_search_no_data_leak | performance | Endpoint daftar penilaian tidak membocorkan hash password, error SQL, maupun traceback meskipun diberi input tidak wajar. |
+| test_sqli_orm_whitebox_performance_views | performance | File views.py pada modul performance diperiksa untuk memastikan tidak ada penggunaan raw SQL yang berbahaya. |
+| test_sqli_performance_list_search_no_data_leak | performance | Halaman daftar penilaian tidak membocorkan hash password, error SQL, atau traceback meskipun diberi input yang tidak wajar. |
 
 #### B. Code Injection / XSS / SSTI Prevention
 
@@ -1350,7 +1418,7 @@ Pengujian pada kategori ini memastikan bahwa input pengguna yang mengandung kode
 | test_detail_page_escapes_notes_xss | absensi | Notes pada halaman detail absensi di-escape, bukan dirender sebagai HTML aktif. |
 | test_xss_in_filter_input_not_rendered | absensi | Payload XSS pada parameter GET tidak dirender ke HTML. |
 | test_xss_attempt_full_workflow_blocked | absensi | Skenario end-to-end: percobaan XSS pada notes ditolak di level form sehingga tidak pernah mencapai database. |
-| test_notes_sanitized_on_save | absensi | Field notes disanitasi pada saat model.save() dijalankan; tag script beserta isinya dihapus. |
+| test_notes_sanitized_on_save | absensi | Field notes disanitasi pada saat model.save() dijalankan, tag script beserta isinya dihapus. |
 | test_clock_in_xss_in_notes_is_rejected_at_form_level | absensi | POST clock in dengan payload tag script ditolak (form invalid), tidak ada record tersimpan. |
 | test_clock_out_xss_in_notes_rejected | absensi | POST clock out dengan payload tag script ditolak. |
 
@@ -1358,68 +1426,72 @@ Selain test di atas, fungsi sanitasi pada fitur Absensi juga diuji secara teriso
 
 #### C. Broken Authentication Mitigation
 
-Pengujian pada kategori ini memastikan bahwa proses autentikasi, penyimpanan kredensial, dan pengelolaan sesi telah diterapkan dengan aman.
+Pengujian pada kategori ini memastikan bahwa proses login, penyimpanan kredensial, dan pengelolaan sesi dilakukan dengan aman. Bagian ini sangat penting karena kelemahan pada autentikasi dapat membuka akses ke data sensitif.
 
 | Test Case | Aplikasi | Verifikasi |
 | :--- | :--- | :--- |
+| test_ba_00_login_success_with_valid_credentials | main | Login berhasil dengan kredensial yang valid, session aktif, dan pengguna dapat mengakses halaman profil. |
 | test_ba_01_password_hashing_verification | main | Password tidak tersimpan sebagai plaintext, melainkan dalam bentuk hash dengan algoritma kuat (pbkdf2_sha256 atau argon2). |
 | test_ba_02_brute_force_rate_limiting | main | Setelah 5 percobaan login gagal, percobaan ke-6 ditolak dengan pesan rate limiting ("Terlalu banyak percobaan gagal"). |
-| test_ba_03_session_invalidation_after_logout | main | Setelah logout, akses ke halaman profil di-redirect kembali ke login karena session token telah dihancurkan. |
+| test_ba_03_session_invalidation_after_logout | main | Setelah logout(), session key dihancurkan di sisi server. Percobaan akses langsung ke URL profil menggunakan session lama menghasilkan redirect 302 ke login, membuktikan token lama sudah tidak valid. |
 | test_ba_04_access_protected_page_without_login | main | Akses ke halaman terproteksi (profil, manage_account) tanpa login di-redirect (302) ke halaman login. |
 | test_ba_05_uninformative_error_messages | main | Skenario username salah dan password salah menampilkan pesan error identik ("Username atau password salah"), mencegah user enumeration. |
-| test_ba_04_payroll_harus_login | main | Endpoint modul payroll (generate_payroll, list_draft_payroll, my_payrolls) wajib login; akses tanpa login di-redirect ke halaman login. |
+| test_ba_04_payroll_harus_login | main | Endpoint payroll seperti generate_payroll, list_draft_payroll, dan my_payrolls hanya dapat diakses jika pengguna sudah login. Akses tanpa login di-redirect ke halaman login. |
 | test_ba_04_protected_page_redirects_anonymous_user | pengajuan_cuti | Halaman cuti me-redirect pengguna anonim ke halaman login. |
-| test_ba_05_uninformative_error_messages_on_invalid_dates | pengajuan_cuti | Pesan error pada input tanggal tidak valid bersifat aman dan konsisten; data tidak valid tidak masuk database. |
+| test_ba_05_uninformative_error_messages_on_invalid_dates | pengajuan_cuti | Error untuk tanggal yang tidak valid dibuat aman dan konsisten, dan data yang salah tidak masuk ke database. |
 | test_func_unauthenticated_access_redirected | performance | Akses ke halaman performance (performance_list, performance_create) tanpa login di-redirect ke halaman login. |
 
-Kontrol akses berbasis peran (Role-Based Access Control / least privilege), yang merupakan bagian dari mitigasi Broken Authentication dan Broken Access Control, juga diverifikasi secara terpisah:
+Kontrol akses berbasis peran (Role-Based Access Control / least privilege), yang merupakan bagian dari mitigasi Broken Authentication dan Broken Access Control, juga diverifikasi secara terpisah. Pengujian ini penting karena meskipun pengguna berhasil login, mereka tetap tidak boleh mengakses fitur yang tidak sesuai dengan wewenangnya.
 
 * **Modul Payroll (main):** 
-test_rbac_karyawan_diblokir_dari_hr memverifikasi karyawan biasa tidak dapat mengakses form HR; test_sod_hr_gabisa_approve_sendiri memverifikasi penerapan Segregation of Duties, yaitu HR tidak dapat menyetujui draf gaji yang ia buat sendiri; test_idor_slip_gaji_aman memverifikasi pencegahan IDOR, yaitu karyawan tidak dapat mengakses slip gaji karyawan lain (respons 403).
+test_rbac_karyawan_diblokir_dari_hr memastikan bahwa karyawan biasa tidak dapat mengakses form HR. test_sod_hr_gabisa_approve_sendiri memastikan prinsip Segregation of Duties (SoD) diterapkan, yaitu HR tidak dapat menyetujui draft gaji yang ia buat sendiri. test_idor_slip_gaji_aman memastikan pencegahan IDOR, sehingga karyawan tidak dapat membuka slip gaji milik karyawan lain.
 
 * **Fitur Absensi (absensi):** 
-test_manager_sees_only_subordinates, test_employee_only_sees_own_data, test_manager_cannot_view_other_departments_detail, dan test_employee_cannot_access_attendance_list memverifikasi pembatasan visibilitas data absensi sesuai peran dan hierarki.
+test_manager_sees_only_subordinates, test_employee_only_sees_own_data, test_manager_cannot_view_other_departments_detail, dan test_employee_cannot_access_attendance_list memastikan data absensi hanya terlihat oleh pihak yang memang berwenang.
 
 * **Fitur Leave (pengajuan_cuti):** 
-test_employee_cannot_review_request, test_manager_cannot_review_other_team_request, dan test_non_owner_employee_cannot_delete_request memverifikasi pemisahan hak akses review dan delete.
+test_employee_cannot_review_request, test_manager_cannot_review_other_team_request, dan test_non_owner_employee_cannot_delete_request memastikan hak review dan delete dibatasi sesuai peran pengguna.
 
 * **Fitur Performance Evaluation (performance):** 
-serangkaian test berlabel test_lp, seperti test_lp_employee_cannot_GET_performance_create, test_lp_employee_cannot_POST_performance_create, test_lp_manager_cannot_evaluate_non_subordinate, dan test_lp_employee_sees_only_own_evaluations_in_list, memverifikasi penerapan prinsip least privilege.
+serangkaian test berlabel test_lp, seperti test_lp_employee_cannot_GET_performance_create, test_lp_employee_cannot_POST_performance_create, test_lp_manager_cannot_evaluate_non_subordinate, dan test_lp_employee_sees_only_own_evaluations_in_list, mmenunjukkan penerapan prinsip least privilege. Artinya, setiap pengguna hanya diberikan akses minimum yang memang diperlukan untuk menjalankan tugasnya.
 
 #### D. CSRF Protection
 
-Pengujian pada kategori ini memastikan bahwa setiap form dan endpoint yang melakukan perubahan data dilindungi oleh token CSRF. Pengujian dilakukan menggunakan Client(enforce_csrf_checks=True) untuk mengaktifkan validasi CSRF secara penuh.
+Pengujian ini memastikan bahwa form dan endpoint yang mengubah data sudah dilindungi oleh token CSRF. CSRF merupakan serangan yang memanfaatkan sesi login pengguna untuk menjalankan aksi tanpa izin. Pengujian dilakukan menggunakan Client(enforce_csrf_checks=True) agar Django benar-benar memeriksa token CSRF saat request dijalankan.
 
 | Test Case | Aplikasi | Verifikasi |
 | :--- | :--- | :--- |
 | test_csrf_01_token_presence_on_forms | main | Form pada halaman login, Manage Account, dan Profil dipastikan memuat hidden input csrfmiddlewaretoken. |
 | test_csrf_02_invalid_token_rejected | main | Request pembuatan akun dengan token CSRF tidak valid ditolak dengan respons HTTP 403. |
+| test_csrf_03_valid_token_allows_manage_account_create | main | Request pembuatan akun dengan token CSRF valid diterima, user berhasil dibuat, dan respons tetap normal. |
 | test_csrf_04j_update_payroll_wajib_csrf | main | Endpoint update payroll yang di-POST tanpa token CSRF ditolak dengan respons HTTP 403. |
 | test_get_renders_csrf_token_in_form | absensi | Halaman form clock in menyertakan token CSRF. |
 | test_post_without_csrf_token_returns_403 | absensi | Request clock in tanpa token CSRF menghasilkan respons HTTP 403 Forbidden. |
 | test_post_without_csrf_returns_403 | absensi | Request clock out tanpa token CSRF menghasilkan respons HTTP 403 Forbidden. |
 | test_csrf_01_page_contains_csrf_token | pengajuan_cuti | Halaman pengajuan cuti memuat token CSRF. |
-| test_csrf_02_request_with_invalid_csrf_token_rejected | pengajuan_cuti | Request pengajuan cuti dengan token CSRF tidak valid ditolak (403); tidak ada data tersimpan. |
+| test_csrf_02_request_with_invalid_csrf_token_rejected | pengajuan_cuti | Request cuti dengan token CSRF yang tidak valid ditolak (403) dan data tidak tersimpan. |
+| test_valid_token_allows_delete_leave_request | pengajuan_cuti | Endpoint delete cuti menerima token CSRF valid dan request penghapusan berhasil diproses. |
 | test_csrf_token_present_on_performance_form | performance | Form pembuatan penilaian memuat hidden input csrfmiddlewaretoken. |
-| test_csrf_invalid_token_rejected_on_performance_create | performance | Pembuatan penilaian dengan token CSRF tidak valid ditolak dengan respons HTTP 403; tidak ada penilaian tersimpan. |
+| test_csrf_invalid_token_rejected_on_performance_create | performance | Pembuatan penilaian dengan token CSRF invalid ditolak (403), dan tidak ada data penilaian yang dibuat. |
+| test_csrf_valid_token_allows_performance_create | performance | Pembuatan penilaian dengan token CSRF valid diterima dan data penilaian berhasil tersimpan. |
 
 #### E. Pengujian Fungsionalitas dan Logika Bisnis
 
-Selain keempat kategori keamanan di atas, unit test juga mencakup pengujian terhadap fungsionalitas dan logika bisnis aplikasi untuk memastikan setiap fitur berjalan sesuai dengan aturan yang ditetapkan. Pengujian ini antara lain mencakup:
+Selain pengujian keamanan, unit test juga dipakai untuk memastikan fitur aplikasi berjalan sesuai aturan bisnis yang telah ditetapkan. Bagian ini penting karena aplikasi yang aman saja belum cukup, aplikasi juga harus berfungsi dengan benar. Pengujian ini antara lain mencakup:
 
 * **Manage Account (main, kelas GeneralLogicTests):** 
-Operasi CRUD pengguna beserta validasinya, yaitu pembuatan user yang berhasil (test_create_user_success), penolakan username duplikat (test_create_user_duplicate_username), email duplikat (test_create_user_duplicate_email), manager tidak valid (test_create_user_invalid_manager), nilai gaji bukan angka (test_create_user_invalid_salary), dan role tidak valid (test_create_user_invalid_role). Termasuk juga pengujian proses edit dan hapus user (test_edit_user, test_delete_user), serta proses penggantian password beserta validasinya, yaitu penolakan password lama yang salah, konfirmasi password tidak cocok, dan password kurang dari 8 karakter (test_profile_change_password_success, test_profile_change_password_validations).
+Pengujian mencakup operasi CRUD pengguna beserta validasinya, yaitu pembuatan user yang berhasil (test_create_user_success), penolakan username duplikat (test_create_user_duplicate_username), email duplikat (test_create_user_duplicate_email), manager tidak valid (test_create_user_invalid_manager), nilai gaji bukan angka (test_create_user_invalid_salary), dan role tidak valid (test_create_user_invalid_role). Termasuk juga pengujian proses edit dan hapus user (test_edit_user, test_delete_user), serta proses penggantian password beserta validasinya, yaitu penolakan password lama yang salah, konfirmasi password tidak cocok, dan password kurang dari 8 karakter (test_profile_change_password_success, test_profile_change_password_validations).
 
 * **Absensi (absensi, kelas AttendanceModelTest, ClockInFormTest, ClockInViewTest, ClockOutViewTest):** 
-Perhitungan durasi kerja yang menghasilkan nilai menit yang benar (test_work_duration_calculation), penetapan status late apabila clock in dilakukan setelah pukul 09:00 (test_status_set_to_late_if_clock_in_after_9am), aturan satu record absensi per karyawan per hari (test_unique_per_employee_per_day, test_cannot_clock_in_twice_same_day), validasi bahwa clock out tidak boleh lebih awal dari clock in (test_clean_raises_if_clock_out_before_clock_in), aturan tidak bisa clock out tanpa clock in maupun clock out dua kali (test_cannot_clock_out_without_clocking_in, test_cannot_clock_out_twice), serta pemastian bahwa form tidak memiliki field timestamp karena waktu di-set server-side (test_form_does_not_have_timestamp_field, test_clock_in_uses_server_timestamp_not_client).
+Pengujian mencakup perhitungan durasi kerja yang menghasilkan nilai menit yang benar (test_work_duration_calculation), penetapan status late apabila clock in dilakukan setelah pukul 09:00 (test_status_set_to_late_if_clock_in_after_9am), aturan satu record absensi per karyawan per hari (test_unique_per_employee_per_day, test_cannot_clock_in_twice_same_day), validasi bahwa clock out tidak boleh lebih awal dari clock in (test_clean_raises_if_clock_out_before_clock_in), aturan tidak bisa clock out tanpa clock in maupun clock out dua kali (test_cannot_clock_out_without_clocking_in, test_cannot_clock_out_twice), serta pemastian bahwa form tidak memiliki field timestamp karena waktu di-set server-side (test_form_does_not_have_timestamp_field, test_clock_in_uses_server_timestamp_not_client).
 
 * **Leave (pengajuan_cuti, kelas LeaveRequestSecurityTests):** 
-Alur submit pengajuan cuti yang valid beserta sanitasi reason (test_submit_leave_creates_request_and_sanitizes_reason), penolakan field kosong (test_submit_leave_rejects_empty_fields), penolakan rentang tanggal tidak valid (test_submit_leave_rejects_invalid_date_range), aturan bahwa pengajuan berstatus Approved atau Rejected tidak dapat dihapus maupun direview ulang (test_cannot_delete_approved_request, test_cannot_delete_rejected_request, test_cannot_review_already_reviewed_request), penolakan aksi review yang tidak valid (test_invalid_review_action_rejected), serta pemastian bahwa endpoint review dan delete tidak mengubah data jika diakses dengan method GET (test_delete_request_method_not_post_rejected, test_review_request_method_not_post_rejected).
+Pengujian mencakup alur submit pengajuan cuti yang valid beserta sanitasi reason (test_submit_leave_creates_request_and_sanitizes_reason), penolakan field kosong (test_submit_leave_rejects_empty_fields), penolakan rentang tanggal tidak valid (test_submit_leave_rejects_invalid_date_range), aturan bahwa pengajuan berstatus Approved atau Rejected tidak dapat dihapus maupun direview ulang (test_cannot_delete_approved_request, test_cannot_delete_rejected_request, test_cannot_review_already_reviewed_request), penolakan aksi review yang tidak valid (test_invalid_review_action_rejected), serta pemastian bahwa endpoint review dan delete tidak mengubah data jika diakses dengan method GET (test_delete_request_method_not_post_rejected, test_review_request_method_not_post_rejected).
 
 * **Performance Evaluation (performance, kelas PerformanceEvaluationTests):** 
-Pembuatan penilaian yang berhasil oleh Manager untuk subordinatnya (test_func_manager_create_evaluation_success), pencegahan duplikasi penilaian untuk karyawan dan periode yang sama (test_func_duplicate_evaluation_rejected), penolakan nilai rating di luar rentang 1 sampai 5 (test_func_invalid_rating_out_of_range_rejected), penolakan field kosong (test_func_empty_fields_rejected), serta kemampuan Admin membuat penilaian untuk karyawan mana pun (test_func_admin_can_create_evaluation_for_any_user).
+Pengujian mencakup pembuatan penilaian yang berhasil oleh Manager untuk subordinatnya (test_func_manager_create_evaluation_success), pencegahan duplikasi penilaian untuk karyawan dan periode yang sama (test_func_duplicate_evaluation_rejected), penolakan nilai rating di luar rentang 1 sampai 5 (test_func_invalid_rating_out_of_range_rejected), penolakan field kosong (test_func_empty_fields_rejected), serta kemampuan Admin membuat penilaian untuk karyawan mana pun (test_func_admin_can_create_evaluation_for_any_user).
 
-Pengujian fungsionalitas ini melengkapi pengujian keamanan, sehingga aplikasi tidak hanya terbukti aman dari empat kategori serangan utama, tetapi juga terbukti berjalan dengan benar sesuai alur kerja bisnis yang dirancang.
+Pengujian fungsionalitas ini melengkapi pengujian keamanan, sehingga aplikasi tidak hanya terbukti aman dari empat kategori serangan utama, tetapi juga terbukti berjalan dengan benar sesuai alur kerja bisnis Sistem HR & Payroll yang telah dirancang.
 
 ## Laporan Penetration Testing
 
