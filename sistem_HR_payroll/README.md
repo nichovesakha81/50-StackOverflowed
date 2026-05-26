@@ -1,6 +1,8 @@
-# Dokumen Pekerjaan
+# TK3
 
-## Deskripsi Aplikasi
+## Dokumen Pekerjaan
+
+### Deskripsi Aplikasi
 
 Aplikasi HR & Payroll adalah suatu aplikasi yang dibuat untuk membantu perusahaan dalam menjalankan berbagai fungsi pengelolaan sumber daya manusia yang biasa dilakukan oleh divisi human resource (HR) dan fungsi penggajian secara efisien, aman, dan akurat. Sistem ini bertujuan untuk membuat proses administrasi yang sebelumnya manual menjadi suatu proses yang terintegrasi, cepat, dan otomatis. Dengan adanya aplikasi ini, pihak manajemen dan tim HR dapat memantau data operasional karyawan secara real-time, mengurangi human error dalam perhitungan kompensasi, dan meningkatkan produktivitas perusahaan. Pengembangan aplikasi ini dibagi menjadi lima fitur utama, di mana masing-masing fitur dikembangkan oleh setiap anggota kelompok. Berikut adalah kelima fitur yang telah diimplementasikan : 
 
@@ -35,10 +37,10 @@ Aplikasi HR & Payroll adalah suatu aplikasi yang dibuat untuk membantu perusahaa
 
 Stack teknologi yang digunakan dalam aplikasi ini menggunakan backend berbasis Python dengan framework Django. Framework Django dipilih karena sifatnya yang robust, mudah digunakan, serta penggunaan arsitektur Model-View-Template yang dapat membuat pengembangan aplikasi menjadi lebih efisien. Dari sisi keamanan, sistem memanfaatkan berbagai fitur bawaan Django, seperti perlindungan otomatis terhadap SQL Injection melalui penggunaan Object-Relational Mapping (ORM), penerapan algoritma kriptografi seperti PBKDF2 untuk memastikan password pengguna tersimpan dalam bentuk hash dan bukan plaintext, serta mekanisme proteksi terhadap serangan Cross-Site Request Forgery (CSRF) melalui penggunaan token pada setiap form. Untuk frontend, digunakan HTML5 dan CSS3 dengan framework Tailwind CSS untuk menghasilkan tampilan antarmuka yang modern, responsif, dan rapi. Pada bagian frontend, juga digunakan integrasi JavaScript untuk fitur interaktif seperti modal agar sistem dapat berfungsi dengan optimal. Selain itu, sistem menggunakan database relasional (RDBMS) yang dikelola melalui Django ORM sehingga memudahkan proses pengelolaan data serta migrasi struktur tabel yang berkaitan.
 
-## Implementasi Secure Coding
+### Implementasi Secure Coding
 Kelima fitur dalam aplikasi telah menerapkan prinsip secure coding untuk memitigasi berbagai ancaman keamanan yang mungkin terjadi, khususnya Code Injection, Broken Authentication, CSRF, dan SQL Injection. Berikut akan dijelaskan mengenai keempat kerentanan yang diidentifikasi berdasarkan referensi Common Weakness Enumeration (CWE), kode sebelum dan sesudah sebagai perbandingan, dan teknik mitigasi yang dilakukan.
 
-### Code Injection
+#### Code Injection
 
 1. Fitur Manage User Account dan Profil
 
@@ -315,7 +317,7 @@ iii. Penjelasan Teknik Mitigasi:
 
 Mitigasi pada fitur Leave dilakukan dengan dua lapis pengamanan. Pertama, input `reason` dibersihkan di sisi server melalui `_sanitize_reason()` sebelum disimpan ke database. Proses ini menghapus karakter tersembunyi, merapikan spasi, dan mencegah payload berbahaya masuk ke data yang disimpan. Kedua, saat data ditampilkan kembali, fungsi `_attach_safe_reason()` memastikan nilai `reason` selalu dilewatkan ke `escape()` sehingga karakter seperti `<`, `>`, dan tanda kutip tidak dianggap sebagai HTML atau script, melainkan sebagai teks biasa. Dengan pola ini, walaupun pengguna mencoba mengirim payload berbahaya, isi pengajuan cuti hanya akan tampil sebagai string mentah yang aman dibaca di halaman riwayat maupun halaman review.
 
-### Broken Authentication
+#### Broken Authentication
 
 1. Fitur Manage User Account dan Profil
 
@@ -607,7 +609,7 @@ iii. Penjelasan Teknik Mitigasi:
 
 Mitigasi pada fitur Leave dilakukan dengan kombinasi autentikasi, pembatasan method, pemeriksaan otorisasi, dan validasi status data. Decorator `@login_required` memastikan hanya user yang sudah login yang bisa mengakses endpoint perubahan data. Lalu, pengecekan `request.method != 'POST'` menolak aksi yang tidak sesuai alur submit form, sehingga request sembarang tidak bisa langsung memodifikasi data. Setelah itu, sistem memverifikasi kepemilikan dan peran pengguna melalui `_is_hr(request.user)` atau `_is_manager(request.user)` dengan relasi ke `leave_request.employee.manager`, sehingga hanya HR atau manager yang benar-benar bertanggung jawab yang dapat memproses pengajuan. Terakhir, pemeriksaan status `Pending` mencegah data yang sudah disetujui atau ditolak diproses ulang. Dengan lapisan ini, request palsu dari luar domain maupun percobaan akses oleh user yang tidak berwenang akan ditolak sebelum perubahan status dijalankan.
 
-### CSRF (Cross-Site Request Forgery)
+#### CSRF (Cross-Site Request Forgery)
 
 1. Fitur Manage User Account dan Profil
 
@@ -838,7 +840,7 @@ iii. Penjelasan Teknik Mitigasi:
 
 Mitigasi pada fitur Leave dilakukan dengan menerapkan Synchronizer Token Pattern melalui tag `{% csrf_token %}` di setiap form yang melakukan perubahan data. Saat token ini disisipkan, Django otomatis membuat nilai acak yang terikat pada session pengguna aktif dan memverifikasinya lewat CsrfViewMiddleware pada setiap request POST. Jika token tidak tersedia, tidak cocok, atau request dikirim dari situs lain yang tidak memiliki akses ke token tersebut, server akan langsung menolak permintaan dengan respons 403. Dengan mekanisme ini, request palsu yang mencoba memanfaatkan sesi login user tidak dapat mengeksekusi aksi create, delete, maupun review pada pengajuan cuti.
 
-### SQL/Database Injection
+#### SQL/Database Injection
 
 1. Fitur Manage User Account dan Profil
 
@@ -1074,7 +1076,7 @@ iii. Penjelasan Teknik Mitigasi:
 
 Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh akses data, bukan raw SQL string yang digabung manual. Query seperti `.filter(employee=request.user)`, `.filter(employee__manager=request.user)`, dan `.filter(status='Pending')` akan diterjemahkan oleh Django menjadi parameterized query di level database, sehingga nilai input diperlakukan sebagai data biasa, bukan bagian dari sintaks SQL. Selain itu, `_base_leave_queryset()` membantu menjaga struktur query tetap konsisten dan efisien melalui `select_related('employee', 'reviewed_by')`, tanpa perlu menulis query mentah yang berisiko. Dengan pendekatan ini, input pengguna tidak dapat mengubah bentuk query, akses data tetap terkontrol, dan risiko SQL Injection pada fitur Leave dapat ditekan secara signifikan.
 
-## Screenshot Aplikasi
+### Screenshot Aplikasi
 ![alt text](image/login.png)
 ![alt text](image/profil.png)
 ![alt text](image/manage.png)
@@ -1101,7 +1103,7 @@ Mitigasi pada fitur Leave dilakukan dengan menggunakan Django ORM untuk seluruh 
 ![alt text](image/payroll_payslip_list.png)
 ![alt text](image/payroll_payslip_detail.png)
 
-## Hasil Test-Case
+### Hasil Test-Case
 
 1. TC-SQLi-01  
 ![alt text](image/sqli-01-pma.png)
@@ -1184,7 +1186,7 @@ Selain dari screenshot di atas, hal ini juga dapat dibuktikan melalui keberhasil
 Bukti Final Eksekusi Unit Test dan Security Test (144/144 Passed)
 ![alt text](image/Final-Test-Results-144-OK.png)
 
-# Petunjuk Instalasi
+## Petunjuk Instalasi
 1. Buka repository GitHub berikut: https://github.com/nichovesakha81/50-StackOverflowed.git
 2. Pada halaman repository, tekan tombol Code berwarna hijau, lalu copy link repository yang tersedia
 3. Buka terminal atau command prompt 
@@ -1230,4 +1232,309 @@ Berikut daftar username yang valid untuk login:
 
 Username merepresentasikan role masing-masing pengguna. Jika ingin login sebagai employee, gunakan akun seperti budi_emp, siti_emp, atau agus_emp. Jika ingin login sebagai manager, gunakan manager atau manager2. Untuk role lainnya dapat menggunakan username yang sesuai, seperti admin, hr, atau finance.
 
-# Video Demo dan Penjelasan
+## Video Demo dan Penjelasan
+https://youtu.be/vPM3DynTEu4?si=qWfvn69dz4UxUIeq
+
+# TK4
+
+## Laporan Unit Testing
+
+
+## Laporan Penetration Testing
+
+### 1. Introduction
+Dokumen laporan ini menjelaskan proses dan hasil penilaian keamanan dengan metode white box yang dilakukan terhadap aplikasi website Sistem HR & Payroll Perusahaan, yaitu website tugas kelompok PKPL yang dibuat oleh kelompok StackOverflowed. Laporan ini memuat berbagai temuan yang diperoleh selama proses pengujian beserta tindakan mitigasi dan rekomendasi praktik terbaik yang dapat diterapkan.
+
+### 2. Objective
+Tujuan dari penilaian ini adalah untuk mengevaluasi tingkat keamanan dan mengidentifikasi kerentanan pada aplikasi website Sistem HR & Payroll Perusahaan. Selain itu, penilaian ini juga bertujuan untuk menyediakan laporan akhir keamanan yang mencakup kerentanan yang ditemukan, strategi perbaikan, dan panduan rekomendasi untuk membantu memitigasi risiko dan kerentanan yang teridentifikasi selama proses pengujian berlangsung.
+
+### 3. Scope
+Bagian ini menjelaskan ruang lingkup dan batasan dari proyek yang dilakukan.
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Nama Aplikasi** | Sistem HR & Payroll Perusahaan |
+| **URL** | `http://127.0.0.1:8000/` (Local Environment) |
+| **Catatan** | Aplikasi saat ini masih berada pada tahap pengujian internal dan belum di-deploy secara publik sehingga hanya dapat diakses melalui lingkungan lokal (localhost). Proses instalasi dan cara menjalankan aplikasi dapat diperoleh dari petunjuk instalasi yang telah dicantumkan pada bagian sebelumnya. | 
+
+#### 3.1. Assesment Attribute(s)
+| Parameter | Value | Keterangan |
+| :--- | :--- | :--- |
+| **Starting Vector** | Internal | Pengujian dilakukan dari lingkungan lokal dengan akses penuh ke source code |
+| **Target Criticality** | Critical | Aplikasi memproses data sensitif seperti data personal karyawan dan draf gaji |
+| **Assessment Nature** | Comprehensive & Exploitative | Karena dilakukan di environment testing lokal, pengujian dapat dilakukan secara maksimal tanpa risiko mengganggu server operasional atau production |
+| **Assessment Conspicuity** | Overt | Pengujian dilakukan secara terang-terangan karena dilakukan oleh tim internal atau pengembang aplikasi sendiri |
+| **Proof of Concept (PoC)** | Attached wherever possible and applicable | Dilampirkan secara detail berupa screenshot dan deskripsi eksekusi pada setiap kerentanan yang diuji |
+
+#### 3.2. Risk Calculation and Classification
+Berikut adalah klasifikasi tingkat risiko yang digunakan sebagai standar penilaian dalam pengujian ini:
+
+| Info | Low | Medium | High | Critical |
+| :--- | :--- | :--- | :--- | :--- |
+| Tidak ada ancaman langsung terhadap sistem (host) atau akun pengguna individual. Namun, informasi sensitif mungkin dapat terungkap kepada penyerang. | Kerentanan mungkin tidak memiliki exploit publik (kode eksploitasi) yang tersedia atau sulit dieksploitasi di dunia nyata. Tingkat kejadian rendah dan patch atau solusi sementara mungkin sudah dirilis oleh vendor. | Kerentanan mungkin tidak memiliki exploit publik atau belum bisa dieksploitasi secara luas. Patch atau solusi sementara mungkin belum dirilis atau belum diterapkan oleh vendor. | Kerentanan dapat dieksploitasi secara publik dengan dampak yang signifikan. Solusi, workaround, atau patch perbaikan biasanya sudah tersedia. | Kerentanan sangat fatal dan dapat dieksploitasi secara publik untuk pengambilalihan sistem (system takeover). Patch atau solusi mungkin belum tersedia oleh vendor. |
+
+### 4. Summary
+Bagian ini menjabarkan ringkasan dari hasil pengujian keamanan aplikasi dengan metode white box terhadap aplikasi Sistem HR & Payroll Perusahaan.
+
+* **Target URL:** `http://127.0.0.1:8000/` dam seluruh sub-rutenya `/*`
+* **Metode:** Manual Analysis & Automated Analysis (menggunakan ZAProxy & Nmap)
+
+Berdasarkan pengujian mendalam terhadap 4 parameter keamanan utama yang diwajibkan, yaitu Code Injection, Broken Authentication, CSRF, dan SQL/Database Injection, sistem keamanan aplikasi berhasil menahan seluruh simulasi serangan. Hal ini membuktikan bahwa implementasi *secure coding* pada aplikasi telah berjalan dengan baik.
+
+**Total : 0 Vulnerabilities**
+| Kategori Serangan | Status Pertahanan Saat Ini | Tingkat Risiko Awal |
+| :--- | :--- | :--- |
+| **SQL/Database Injection** | Mitigated |  |
+| **Code Injection** | Mitigated |  |
+| **Broken Authentication** | Mitigated | Critical |
+| **CSRF** | Mitigated |  |
+
+### 5. Tahapan Penetration Testing (Methodology)
+
+Pengujian keamanan pada aplikasi Sistem HR & Payroll Perusahaan dilakukan melalui 5 tahapan sesuai dengan instruksi pengujian yang dinyatakan pada soal.
+
+#### Passive & Active Reconnaissance
+Pada tahap awal ini, dilakukan proses pengumpulan informasi untuk mengenali attack surface dari aplikasi. Passive reconnaissance merupakan proses pengumpulan informasi tanpa melakukan interaksi langsung yang dapat memengaruhi sistem target, seperti mengidentifikasi struktur aplikasi atau layanan yang digunakan. Sementara itu, active reconnaissance dilakukan dengan berinteraksi langsung dengan target, misalnya melalui scanning atau crawling untuk mengetahui endpoint, port, dan layanan yang aktif pada aplikasi. Proses ini dilakukan menggunakan dua tools utama, yaitu:
+
+* **Nmap:** 
+Tools ini digunakan untuk melakukan port scanning pada lingkungan lokal untuk mengetahui port dan layanan yang berjalan pada aplikasi. Hasil pemindaian menunjukkan bahwa port 8000 terbuka dan menjalankan layanan HTTP sebagai server pengembangan Django.
+![alt text](image/nmap.png)
+
+* **OWASP Zed Attack Proxy (ZAP):** 
+Tools ini digunakan sebagai proxy intersep dan alat spidering untuk melakukan crawling terhadap struktur website. Melalui proses ini, ditemukan berbagai endpoint penting seperti /absensi/, /manage-account/, /profil/, /payroll/, dan lainnya yang selanjutnya digunakan sebagai target pada tahap pengujian berikutnya.
+![alt text](image/zap.png)
+
+#### Tahap 2: Threat Modeling
+Setelah struktur utama aplikasi berhasil diidentifikasi pada tahap reconnaissance, dilakukan tahapan berikutnya yaitu threat modeling untuk menentukan bagian aplikasi yang memiliki risiko tinggi terhadap potensi serangan. Threat modeling merupakan proses analisis untuk mengidentifikasi kemungkinan target serangan, jenis ancaman yang dapat terjadi, dan area aplikasi yang berpotensi memiliki kerentanan keamanan. Tahapan ini penting untuk dilakukan agar proses penetration testing dapat lebih terarah dan berfokus pada fitur-fitur penting yang menangani autentikasi, pengelolaan data sensitif, dan perubahan data penting dalam sistem. Berdasarkan hasil analisis tersebut, target utama pengujian dikategorikan ke dalam empat jenis kerentanan utama, yaitu:
+
+1. **Broken Authentication:** 
+Pengujian difokuskan pada form login (/login/) dan mekanisme pengelolaan sesi pengguna. Pengujian dilakukan untuk memastikan sistem memiliki proteksi terhadap brute force attack, session hijacking, session fixation, dan akses ke halaman terproteksi tanpa autentikasi yang valid.
+
+2. **SQL/Database Injection:** 
+Pengujian dilakukan pada fitur yang berinteraksi langsung dengan database, seperti form pencarian dengan menggunakan search bar dan fungsi update draft payroll. Fokus pengujian adalah untuk memastikan bahwa input pengguna tidak dapat termanipulasi menggunakan payload SQL Injection untuk membaca, mengubah, dan menghapus data pada database.
+
+3. **Code Injection (XSS/SSTI):** 
+Pengujian dilakukan pada berbagai form input pengguna, seperti catatan absensi dan kolom feedback pada fitur Performance Evaluation. Hal ini dilakukan untuk memastikan bahwa aplikasi dapat melakukan validasi dan sanitasi input sehingga kode berbahaya, seperti script JavaScript atau template injection, tidak dapat dieksekusi oleh sistem ataupun browser pengguna lain.
+
+4. **CSRF:** 
+Pengujian dilakukan pada fitur yang menangani perubahan data penting, seperti Approve Payroll, Delete User, dan Update Profile. Fokus utama pengujian adalah memastikan setiap request sensitif telah dilindungi menggunakan CSRF token sehingga tidak dapat dieksekusi oleh pihak ketiga tanpa persetujuan pengguna yang sah.
+
+#### Tahap 3: Scanning & Enumeration
+Pada tahap ini, dilakukan proses scanning dan enumeration untuk mendeteksi potensi kerentanan keamanan pada aplikasi, baik secara otomatis dan manual. Scanning merupakan proses pemindaian sistem untuk menemukan vulnerability yang mungkin terdapat pada aplikasi, sedangkan enumeration dilakukan untuk menggali informasi lebih detail terkait endpoint, parameter input, dan mekanisme autentikasi yang berpotensi menjadi target serangan. Pengujian dilakukan menggunakan dua metode, yaitu automated scanning dan manual testing agar hasil identifikasi kerentanan menjadi lebih akurat dan menyeluruh. Proses pengujian difokuskan pada empat kategori kerentanan utama, yaitu Code Injection, Broken Authentication, CSRF, dan SQL/Database Injection.
+
+1. **Automated Scanning:**
+Pada tahap automated scanning, digunakan tools berupa OWASP ZAP untuk melakukan active scan terhadap endpoint yang telah dipetakan sebelumnya. Proses ini bertujuan untuk mendeteksi potensi vulnerability secara otomatis, seperti missing security headers, session issues, dan indikasi dasar vulnerability injection. Selain itu, proses scanning juga membantu mengidentifikasi endpoint yang memiliki potensi risiko keamanan lebih tinggi untuk diuji lebih lanjut pada tahap manual testing.
+![alt text](image/zap.png)
+
+2. **Manual Enumeration:**
+Pada tahap manual enumeration, pengujian dilakukan secara langsung menggunakan berbagai payload yang telah ditentukan untuk memverifikasi apakah kerentanan benar-benar dapat dieksploitasi pada aplikasi. Payload yang digunakan antara lain payload SQL Injection seperti `' OR 1=1 --`, script XSS seperti `<script>`, dan pengujian akses halaman tanpa autentikasi. Tahap ini dilakukan untuk memastikan bahwa mekanisme keamanan yang telah diterapkan pada aplikasi dapat memitigasi berbagai percobaan serangan yang dilakukan secara manual.
+
+#### Tahap 4: Exploitation & Testing
+Pada tahap ini, dilakukan proses exploitation dan testing untuk membuktikan apakah kerentanan yang telah diidentifikasi pada tahap sebelumnya benar-benar dapat dieksploitasi pada aplikasi. Pengujian dilakukan dengan mencoba berbagai payload dan skenario serangan terhadap fitur-fitur yang telah ditentukan pada tahap threat modeling dan scanning. Tahap ini mencakup pengujian pada kategori kerentanan Broken Authentication, SQL/Database Injection, Code Injection, dan CSRF untuk melihat dampak dan tingkat keamanan aplikasi terhadap berbagai jenis serangan tersebut.
+
+#### Tahap 5: Reporting & Remediation
+Setelah seluruh proses pengujian selesai dilakukan, hasil penetration testing didokumentasikan ke dalam laporan keamanan. Laporan ini mencakup detail skenario pengujian, langkah pengujian yang dilakukan, bukti hasil testing, dan hasil verifikasi terhadap mekanisme keamanan yang telah diterapkan pada aplikasi. Pengujian dilakukan untuk memastikan bahwa sistem telah berhasil memitigasi berbagai potensi kerentanan keamanan dan mampu memberikan perlindungan terhadap serangan yang diuji. Pada tahap ini juga dijelaskan bagaimana mekanisme keamanan yang telah diimplementasikan bekerja dalam mencegah eksploitasi kerentanan, seperti proteksi terhadap brute force attack, invalidasi session setelah logout, pembatasan akses halaman terproteksi, validasi input, serta penggunaan CSRF token. Penjelasan detail terkait hasil testing dan mitigasi keamanan dijabarkan pada masing-masing kategori pengujian, yaitu Broken Authentication, SQL/Database Injection, Code Injection, dan CSRF.
+
+### 1. 
+### 2. Broken Authentication in the application
+
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Reference No:** | WEB_VUL_02 |
+| **Risk Rating:** | High |
+| **Status:** | Mitigated | 
+| **Tools Used:** | Browser |
+
+**Vulnerability Description:** 
+
+Broken Authentication terjadi ketika aplikasi tidak mengelola sesi atau proses autentikasi pengguna dengan benar. Kerentanan ini mencakup berbagai kelemahan, seperti penyimpanan kredensial yang tidak aman, tidak adanya pembatasan percobaan login, sesi yang tidak diakhiri secara benar setelah logout, endpoint sensitif yang dapat diakses tanpa autentikasi, dan pesan error yang memberikan petunjuk bagi penyerang untuk melakukan enumerasi akun pengguna.
+
+**Vulnerability Identified by / How It Was Discovered:** 
+
+Manual Analysis & Automated Analysis (Unit Test)
+
+**Vulnerable URLs / Target Endpoints:**
+
+* `http://127.0.0.1:8000/login/`
+* `http://127.0.0.1:8000/logout/`
+* Seluruh endpoint terproteksi seperti `/profil/`, `/manage-account/`, `/generate-payroll/`
+
+**Implications / Consequences of not Fixing the Issue:**
+
+Apabila kerentanan ini tidak dimitigasi, penyerang dapat melakukan berbagai jenis serangan yang dapat berakhir pada pembobolan seluruh keamanan sistem. Penyerang dapat mencoba menebak atau memaksa masuk ke akun pengguna mana pun dengan melakukan brute force, termasuk akun dengan hak khusus seperti admin, HR, dan finance. Selain itu, penyerang juga dapat membajak sesi pengguna yang masih aktif melalui token sesi yang tidak dihancurkan setelah proses logout. Risiko lainnya yang mungkin terjadi adalah penyerang melakukan akses langsung ke halaman atau data sensitif, seperti data karyawan dan draf penggajian, tanpa harus melalui proses autentikasi yang semestinya dilakukan. Kerentanan ini juga memungkinkan terjadinya user enumeration melalui perbedaan pesan error yang ditampilkan sistem sehingga penyerang dapat mengetahui username yang terdaftar. Jika salah satu skenario tersebut berhasil dieksploitasi, penyerang berpotensi mengambil alih akun, memodifikasi data sensitif, dan menyetujui transaksi penggajian secara sepihak yang dapat membahayakan perusahaan.
+
+**Implemented Countermeasures:**
+Sistem pada aplikasi ini telah mengimplementasikan kontrol keamanan berikut:
+* Penyimpanan password menggunakan algoritma hashing kriptografi yang kuat, yaitu `pbkdf2_sha256` melalui fungsi set_password() bawaan Django sehingga tidak ada kredensial yang tersimpan dalam bentuk plaintext.
+* Menerapkan mekanisme rate limiting berbasis cache IP dimana sistem akan mengunci percobaan login sementara selama 5 menit setelah 5 kali percobaan gagal berturut-turut untuk memitigasi serangan brute force.
+* Menghancurkan session token secara permanen di sisi server (server-side) ketika pengguna melakukan logout melalui fungsi logout() Django untuk mencegah penggunaan kembali token lama.
+* Membatasi pengaksesan suatu end-point atau rute secara ketat dengan menggunakan dekorator seperti @login_required dan @user_passes_test pada seluruh endpoint yang memerlukan autentikasi agar halaman tidak bisa diakses secara langsung oleh pihak yang tidak berwenang.
+* Menyamakan pesan error yang ditampilkan pada login agar tidak informatif atau memberikan informasi yang berbeda pada dua skenario kegagalan, yaitu username tidak terdaftar dan password salah. Pesan yang ditampilkan identik pada kedua skenario tersebut untuk mencegah user enumeration.
+
+**References:** 
+* https://owasp.org/www-project-top-ten/2017/A2_2017-Broken_Authentication
+* https://cwe.mitre.org/data/definitions/256.html
+* https://cwe.mitre.org/data/definitions/916.html
+* https://cwe.mitre.org/data/definitions/307.html
+* https://cwe.mitre.org/data/definitions/306.html
+* https://cwe.mitre.org/data/definitions/613.html
+* https://cwe.mitre.org/data/definitions/204.html
+
+#### **Proof of Concept (PoC) & Test Execution:**
+
+**1. TC-BA-01 : Password Hashing Verification (White-box)**
+
+CWE: CWE-256 (Plaintext Storage of a Password) dan CWE-916 (Use of Password Hash With Insufficient Computational Effort)
+
+**Langkah Pengujian:**
+1. Membuka shell Django menggunakan perintah python manage.py shell.
+![alt text](image/pentest-ba-1.png)
+2. Membuat user baru, kemudian mengatur password dan menyimpan data user tersebut. Setelah itu, mengambil data user dan menampilkan nilai password yang tersimpan pada database. Dari hasil yang ditampilkan, terlihat bahwa password diawali dengan pbkdf2_sha256, yang menandakan bahwa password telah di-hash menggunakan algoritma hashing PBKDF2 dengan SHA-256 sehingga password tidak disimpan dalam bentuk plaintext. 
+![alt text](image/pentest-ba-2.png)
+
+**2. TC-BA-02 : Brute Force / Rate Limiting**
+
+CWE: CWE-307 (Improper Restriction of Excessive Authentication Attempts)
+
+**Langkah Pengujian:** 
+1. Mengakses http://127.0.0.1:8000/ untuk membuka halaman login.
+2. Memasukkan username yang valid dengan password yang salah sebanyak 5 kali berturut-turut.
+![alt text](image/pentest-ba-3.png)
+3. Melakukan aktivitas login sekali lagi. Pada percobaan login ke-6 atau percobaan kali ini, sistem menolak request login dan menampilkan pesan peringatan pembatasan percobaan login, yaitu: "Terlalu banyak percobaan gagal. Silakan coba lagi dalam 5 menit." Hal ini menunjukkan bahwa sistem telah menerapkan mekanisme rate limiting untuk mencegah serangan brute force.
+![alt text](image/ba-02-pma.png)
+
+**3. TC-BA-03 : Session Token Invalidation setelah Logout (CWE-613)**
+
+CWE: CWE-613 (Insufficient Session Expiration)
+
+**Langkah Pengujian:**
+1. Login ke aplikasi menggunakan kredensial yang valid.
+2. Mencatat nilai session cookie yang digunakan setelah proses login berhasil.
+![alt text](image/pentest-ba-4.png)
+3. Melakukan proses logout dari aplikasi.
+4. Tanpa melakukan login ulang, mencoba mengakses kembali halaman /profil/ menggunakan session cookie lama.
+![alt text](image/pentest-ba-5.png)
+5. Memeriksa status code HTTP yang dikembalikan oleh server. Sistem dinyatakan aman karena setelah proses logout dilakukan, server menghancurkan session secara permanen di sisi server. Percobaan akses menggunakan session token lama menghasilkan respons HTTP 302 yang mengarahkan pengguna kembali ke halaman login. Tidak ada konten terproteksi yang berhasil ditampilkan.
+![alt text](image/pentest-ba-6.png)
+
+**4. TC-BA-04 : Akses Halaman Terproteksi Tanpa Login (CWE-306)**
+
+CWE: CWE-306 (Missing Authentication for Critical Function)
+
+**Langkah Pengujian:**
+1. Menghapus seluruh sesi aktif pada browser untuk memastikan tidak ada session yang masih tersimpan.
+2. Mengakses secara langsung URL endpoint sensitif tanpa melakukan login terlebih dahulu, seperti /profil/.
+3. Memeriksa status code HTTP dan konten halaman yang dikembalikan oleh server. Sistem dinyatakan aman karena seluruh endpoint terproteksi mengembalikan respons HTTP 302 dan secara otomatis mengarahkan pengguna ke halaman login (/login/). Tidak ada konten, data karyawan, maupun informasi penggajian yang ditampilkan kepada pengguna yang belum terautentikasi.
+![alt text](image/ba-04-pma.png)
+![alt text](image/ba-04-absensi.png)
+![alt text](image/ba-04-payroll.png)
+
+**5. TC-BA-05 : Pesan Error yang Tidak Informatif (CWE-204)**
+
+CWE: CWE-204 (Observable Response Discrepancy)
+
+**Langkah Pengujian:**
+1. Melakukan login menggunakan username yang tidak terdaftar di sistem dengan password sembarang.
+![alt text](image/ba-05-pma.png)
+2. Melakukan login kembali menggunakan username yang valid tetapi dengan password yang salah.
+![alt text](image/ba-05-pma.png)
+3. Membandingkan kedua pesan error yang ditampilkan dan memastikan bahwa keduanya identik serta tidak memberikan petunjuk mengenai keberadaan username di dalam sistem. Sistem dinyatakan aman karena kedua skenario kegagalan login menampilkan pesan error yang sama, yaitu "Username atau password salah." Aplikasi tidak membocorkan informasi apakah suatu username terdaftar di sistem atau tidak sehingga teknik user enumeration tidak dapat diterapkan.
+
+### 5. Missing security headers
+
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Reference No:** | WEB_VUL_05 |
+| **Risk Rating:** | Medium |
+| **Status:** | Vulnerable | 
+| **Tools Used:** | OWASP ZAProxy (ZAP) |
+
+**Vulnerability Description:** 
+
+Kerentanan ini terjadi ketika aplikasi atau server tidak menyertakan HTTP response headers yang berfungsi sebagai mekanisme tambahan untuk meningkatkan keamanan pada sisi klien. Security headers berfungsi untuk memberikan instruksi kepada browser pengguna untuk mengaktifkan berbagai mekanisme perlindungan tambahan saat mengakses aplikasi. Terdapat beberapa header penting yang terdeteksi belum diterapkan pada aplikasi, yaitu Content Security Policy (CSP), X-Frame-Options (perlindungan terhadap clickjacking), X-Content-Type-Options, dan Strict-Transport-Security (HSTS). Tidak adanya header-header tersebut dapat mengurangi lapisan pertahanan aplikasi terhadap berbagai serangan, seperti Cross-Site Scripting (XSS), clickjacking, MIME-sniffing, dan eksploitasi lain yang memanfaatkan kelemahan pada sisi browser pengguna.
+
+**Vulnerability Identified by / How It Was Discovered:** 
+
+Automated Analysis (OWASP ZAProxy)
+
+**Vulnerable URLs / Target Endpoints:**
+
+`http://127.0.0.1:8000/*`
+Kerentanan ini bersifat sistemik, yang berarti bahwa kerentanan ini memengaruhi seluruh endpoint dan halaman pada aplikasi karena security headers belum dikonfigurasi pada middleware global aplikasi.
+
+**Implications / Consequences of not Fixing the Issue:**
+
+Meskipun aplikasi telah menerapkan praktik secure coding pada sisi backend, tidak adanya security headers ini dapat membuat browser pengguna menjadi lebih rentan terhadap berbagai serangan berbasis client-side. Tanpa header X-Frame-Options, penyerang dapat memuat aplikasi HR & Payroll ke dalam iframe pada website berbahaya untuk menjebak pengguna melakukan klik pada tombol atau fitur sensitif (clickjacking atau UI redressing). Selain itu, tanpa X-Content-Type-Options, browser dapat melakukan MIME-sniffing, yaitu mencoba menebak jenis file secara otomatis, yang berpotensi menyebabkan file statis dieksekusi sebagai skrip berbahaya. Tidak adanya Content Security Policy (CSP) juga membuat browser tidak memiliki batasan yang jelas terkait sumber resource yang boleh dimuat dan dijalankan, seperti script, stylesheet, maupun gambar. Hal ini dapat meningkatkan risiko eksploitasi berbasis Cross-Site Scripting (XSS) dan injeksi resource berbahaya dari sumber eksternal yang tidak terpercaya.
+
+**Remediation & Suggested Countermeasures:**
+Karena kerentanan ini berasal dari konfigurasi server atau environment aplikasi, proses mitigasi dapat dilakukan secara terpusat tanpa perlu mengubah logika utama pada views aplikasi. Disarankan untuk memperbarui konfigurasi settings.py pada Django dengan menerapkan beberapa pengamanan berikut:
+* Menambahkan `django.middleware.security.SecurityMiddleware` dan `django.middleware.clickjacking.XFrameOptionsMiddleware` ke dalam daftar `MIDDLEWARE`.
+* Mengaktifkan proteksi anti-clickjacking dengan menambahkan konfigurasi `X_FRAME_OPTIONS = 'DENY'`.
+* Mencegah eksploitasi MIME-sniffing dengan menambahkan `SECURE_CONTENT_TYPE_NOSNIFF = True`.
+* Mengaktifkan perlindungan tambahan terhadap XSS pada browser dengan `SECURE_BROWSER_XSS_FILTER = True`.
+
+**References:** 
+* https://owasp.org/www-project-secure-headers/
+* https://cwe.mitre.org/data/definitions/693.html
+* https://cwe.mitre.org/data/definitions/1021.html
+* https://docs.djangoproject.com/en/stable/ref/middleware/#module-django.middleware.security
+
+#### **Proof of Concept (PoC) & Test Execution:**
+
+CWE: CWE-693 (Protection Mechanism Failure) dan CWE-1021 (Improper Restriction of Rendered UI Layers or Frames)
+
+1. Memastikan server lokal Django berjalan pada `127.0.0.1:8000`.
+![alt text](image/zap-1.png)
+2. Menjalankan OWASP ZAP dan melakukan proses crawling menggunakan fitur Manual Explore dan Automated Scan agar seluruh struktur aplikasi dapat dipetakan ke dalam panel Sites.
+![alt text](image/zap-2.png)
+3. Setelah proses Active Scan selesai dilakukan, lihat hasil pemindaian pada panel Alerts.
+4. Menganalisis hasil scanning yang diberikan oleh OWASP ZAP. Tools tersebut menampilkan beberapa alert berwarna kuning dan oranye dengan tingkat keparahan Low dan Medium. Alert tersebut secara spesifik menyebutkan *Content Security Policy (CSP) Header Not Set*, *Missing Anti-clickjacking Header*, dan *X-Content-Type-Options Header Missing*. Pada hasil alert, juga ditemukan label Systemic yang menunjukkan bahwa tidak adanya security headers tersebut memengaruhi seluruh response HTTP yang dihasilkan aplikasi, bukan hanya pada satu endpoint tertentu.
+![alt text](image/zap.png)
+
+### 6. Insecure External Script & Resource Inclusion
+
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Reference No:** | WEB_VUL_06 |
+| **Risk Rating:** | Medium |
+| **Status:** | Vulnerable | 
+| **Tools Used:** | OWASP ZAProxy (ZAP) |
+
+**Vulnerability Description:** 
+
+Kerentanan ini terdeteksi ketika aplikasi web memuat sumber daya atau aset eksternal, seperti library JavaScript, file CSS, dan ikon dari Content Delivery Network (CDN) pihak ketiga tanpa menerapkan mekanisme validasi keamanan tambahan. ZAP mendeteksi dua isu utama dalam kategori ini, yaitu Subresource Integrity (SRI) Attribute Missing dan Cross-Domain JavaScript Source File Inclusion. Tidak adanya atribut keamanan SRI membuat browser tidak dapat memverifikasi integritas file eksternal yang dimuat oleh aplikasi. Akibatnya, aplikasi sepenuhnya mempercayai file yang diunduh dari server pihak ketiga tanpa memastikan apakah isi file tersebut telah dimodifikasi atau disisipi kode berbahaya. Selain itu, penggunaan file JavaScript lintas domain juga meningkatkan risiko apabila server CDN atau sumber eksternal mengalami kebobolan sistem dikarenakan skrip berbahaya dapat dieksekusi langsung pada browser pengguna melalui aplikasi yang sedang diakses.
+
+**Vulnerability Identified by / How It Was Discovered:** 
+
+Automated Analysis (OWASP ZAProxy)
+
+**Vulnerable URLs / Target Endpoints:**
+
+`http://127.0.0.1:8000/*`
+Kerentanan ini bersifat sistemik, yang berarti bahwa kerentanan ini ditemukan secara luas pada template HTML utama aplikasi, yaitu `base.html` atau layout utama yang memuat aset eksternal, misalnya framework Tailwind CSS dan dependensi antarmuka lainnya dari CDN pihak ketiga.
+
+**Implications / Consequences of not Fixing the Issue:**
+
+Penggunaan resource eksternal tanpa mekanisme validasi integritas dapat meningkatkan risiko supply chain attack. Jika server pihak ketiga atau CDN tempat penyimpanan script tersebut berhasil dibobol, penyerang dapat mengganti file yang valid dengan script berbahaya, seperti keylogger, cookie stealer, atau malicious JavaScript lainnya. Karena aplikasi tidak melakukan proses verifikasi integritas file, browser pengguna akan tetap memuat dan mengeksekusi script tersebut seolah-olah merupakan bagian resmi dari aplikasi HR & Payroll. Selain itu, pemuatan JavaScript lintas domain (cross-domain JavaScript inclusion) juga meningkatkan risiko eksploitasi apabila pihak ketiga mengalami pembobolan atau melakukan perubahan berbahaya pada resource yang digunakan. Dampak dari kerentanan ini dapat berupa pencurian session pengguna, manipulasi tampilan aplikasi, dan serangan Cross-Site Scripting (XSS) dalam skala besar yang memengaruhi seluruh pengguna aplikasi.
+
+**Remediation & Suggested Countermeasures:**
+Untuk memitigasi risiko pembobolan dari resource pihak ketiga, disarankan untuk menerapkan mekanisme Subresource Integrity (SRI) pada seluruh tag `<script>` dan `<link>` yang memuat resource eksternal. Beberapa langkah mitigasi yang dapat diterapkan antara lain:
+* Menambahkan atribut integrity yang berisi hash kriptografis, misalnya SHA-384 dari file asli setiap dilakukannya pemanggilan resource eksternal.
+* Menambahkan atribut crossorigin="anonymous" agar browser tidak mengirimkan kredensial pengguna saat mengakses resource eksternal tersebut.
+* Melakukan pembatasan sumber resource menggunakan Content Security Policy (CSP) agar hanya domain terpercaya yang dapat memuat script ke dalam aplikasi.
+
+**References:**
+* https://owasp.org/www-community/controls/Subresource_Integrity
+* https://cwe.mitre.org/data/definitions/829.html 
+* https://cwe.mitre.org/data/definitions/345.html
+
+#### **Proof of Concept (PoC) & Test Execution:**
+
+CWE: CWE-829 (Inclusion of Functionality from Untrusted Control Sphere) dan CWE-345 (Insufficient Verification of Data Authenticity)
+
+1. Memastikan server lokal Django berjalan pada `127.0.0.1:8000`.
+![alt text](image/zap-1.png)
+2. Menjalankan OWASP ZAP dan melakukan proses crawling menggunakan fitur Manual Explore dan Automated Scan agar seluruh struktur aplikasi dapat dipetakan ke dalam panel Sites.
+![alt text](image/zap-2.png)
+3. Setelah proses Active Scan selesai dilakukan, lihat hasil pemindaian pada panel Alerts.
+4. Menganalisis hasil scanning yang diberikan oleh OWASP ZAP. Tools tersebut menampilkan beberapa alert berwarna kuning dan oranye dengan tingkat keparahan Low dan Medium. Alert tersebut secara spesifik menyebutkan *Sub Resource Integrity Attribute Missing (Systemic)* dan *Cross-Domain JavaScript Source File Inclusion (Systemic)*. Detail peringatan menunjukkan bahwa aplikasi memuat script dari domain pihak ketiga tanpa menggunakan atribut integrity sehingga browser tidak dapat melakukan proses verifikasi integritas file sebelum dijalankan. Hal ini menandakan bahwa resource eksternal yang digunakan belum memiliki perlindungan tambahan terhadap potensi manipulasi file dari pihak ketiga.
+![alt text](image/zap.png)
