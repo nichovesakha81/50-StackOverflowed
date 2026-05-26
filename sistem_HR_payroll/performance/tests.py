@@ -236,6 +236,25 @@ class PerformanceEvaluationTests(TestCase):
         )
         self.assertFalse(PerformanceEvaluation.objects.exists())
 
+    def test_csrf_valid_token_allows_performance_create(self):
+        # token valid harus diterima dan penilaian harus tersimpan
+        self.csrf_client.force_login(self.manager)
+        form_response = self.csrf_client.get(reverse("performance_create"))
+        csrf_token = form_response.cookies["csrftoken"].value
+        initial_count = PerformanceEvaluation.objects.count()
+        resp = self.csrf_client.post(reverse("performance_create"), {
+            "employee": str(self.employee.userId),
+            "period": "Q2 2026",
+            "rating": "4",
+            "feedback": "Feedback valid dengan CSRF valid",
+            "csrfmiddlewaretoken": csrf_token,
+        }, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(PerformanceEvaluation.objects.count(), initial_count + 1)
+        self.assertTrue(
+            PerformanceEvaluation.objects.filter(employee=self.employee, period="Q2 2026").exists()
+        )
+
     # sql injection (orm whitebox) tests
 
     def test_sqli_orm_whitebox_performance_views(self):

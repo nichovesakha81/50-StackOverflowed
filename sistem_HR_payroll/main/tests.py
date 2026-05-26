@@ -22,6 +22,7 @@ class SQLInjectionTests(TestCase):
     def setUp(self):
         self.client = Client()
         self.user = create_user("valid_user", password="ValidPass123!")
+        self.admin = create_user("admin_sqli", role="Admin")
 
     def tearDown(self):
         cache.clear()
@@ -85,6 +86,52 @@ class SQLInjectionTests(TestCase):
             matches = re.findall(pattern, source)
             self.assertEqual(matches, [],
                 f"FAIL: Ditemukan potensi raw SQL berbahaya!\nPattern: {pattern}\nMatches: {matches}")
+
+    # test untuk memastikan endpoint buat create user aman dari payload SQLi yang dimasukin di form tambah user
+    def test_create_user_endpoint_handles_sql_like_payload_safely(self):
+        self.client.force_login(self.admin)
+        initial_count = User.objects.count()
+        payload = "'; DROP TABLE main_user; --"
+        resp = self.client.post(reverse("manage_account"), {
+            "username": "sqli_create_user",
+            "email": "sqli_create_user@test.com",
+            "full_name": payload,
+            "role": "Employee",
+            "salary": "2500",
+            "address": payload,
+            "manager": ""
+        }, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(User.objects.count(), initial_count + 1)
+        created = User.objects.get(username="sqli_create_user")
+        self.assertEqual(created.full_name, payload)
+        self.assertEqual(created.address, payload)
+        content = resp.content.decode('utf-8')
+        self.assertNotIn("OperationalError", content)
+        self.assertNotIn("ProgrammingError", content)
+
+    # test buat endpoint edit user juga harus aman dari payload SQLi yang dimasukin di form edit user
+    def test_update_user_endpoint_handles_sql_like_payload_safely(self):
+        self.client.force_login(self.admin)
+        target_user = create_user("sqli_update_user", email="update@test.com", role="Employee")
+        payload = "Robert'); DROP TABLE main_user; --"
+        resp = self.client.post(reverse("edit_user"), {
+            "user_id": target_user.userId,
+            "email": "update2@test.com",
+            "full_name": payload,
+            "role": "Manager",
+            "salary": "4500",
+            "address": payload,
+            "manager": ""
+        }, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        target_user.refresh_from_db()
+        self.assertEqual(target_user.full_name, payload)
+        self.assertEqual(target_user.address, payload)
+        self.assertEqual(target_user.role, "Manager")
+        content = resp.content.decode('utf-8')
+        self.assertNotIn("OperationalError", content)
+        self.assertNotIn("ProgrammingError", content)
             
 class CodeInjectionTests(TestCase):
     def setUp(self):
@@ -161,6 +208,17 @@ class BrokenAuthenticationTests(TestCase):
 
     def tearDown(self):
         cache.clear()
+
+    # TC-BA-00
+    def test_ba_00_login_success_with_valid_credentials(self):
+        resp = self.client.post(reverse("login"), {
+            "username": self.user.username,
+            "password": "ValidPass123!"
+        })
+        self.assertRedirects(resp, reverse("profil"))
+        profile_resp = self.client.get(reverse("profil"))
+        self.assertEqual(profile_resp.status_code, 200)
+        self.assertTrue(profile_resp.wsgi_request.user.is_authenticated)
 
     # TC-BA-01
     def test_ba_01_password_hashing_verification(self):
@@ -253,6 +311,26 @@ class CSRFProtectionTests(TestCase):
         })
         # middleware CSRF Django harusnya menolak dan merespon dengan status 403 Forbidden
         self.assertEqual(resp.status_code, 403, "FAIL: Server memproses request POST meskipun CSRF token invalid!")
+
+    # TC-CSRF-03
+    def test_csrf_03_valid_token_allows_manage_account_create(self):
+        self.csrf_client.force_login(self.admin)
+        csrf_response = self.csrf_client.get(reverse("manage_account"))
+        csrf_token = csrf_response.cookies["csrftoken"].value
+        initial_count = User.objects.count()
+        resp = self.csrf_client.post(reverse("manage_account"), {
+            "username": "csrf_valid_user",
+            "email": "csrf_valid_user@test.com",
+            "full_name": "CSRF Valid User",
+            "role": "Employee",
+            "salary": 3000,
+            "address": "Jl. Aman",
+            "manager": "",
+            "csrfmiddlewaretoken": csrf_token,
+        }, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(User.objects.count(), initial_count + 1)
+        self.assertTrue(User.objects.filter(username="csrf_valid_user").exists())
 
 class GeneralLogicTests(TestCase):
     def setUp(self):

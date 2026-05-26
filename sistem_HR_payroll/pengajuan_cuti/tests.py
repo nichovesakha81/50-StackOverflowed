@@ -183,6 +183,22 @@ class LeaveRequestSecurityTests(TestCase):
         # Tidak boleh ada data yang tersimpan
         self.assertEqual(LeaveRequest.objects.filter(reason='CSRF check').count(), 0)
 
+    # Test token CSRF valid harus diterima dan mengizinkan aksi delete
+    def test_valid_token_allows_delete_leave_request(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.employee)
+        csrf_response = client.get(reverse('pengajuan_cuti'))
+        csrf_token = csrf_response.cookies['csrftoken'].value
+        response = client.post(
+            reverse('delete_leave', args=[self.leave_pending.id]),
+            {
+                'csrfmiddlewaretoken': csrf_token,
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(LeaveRequest.objects.filter(id=self.leave_pending.id).exists())
+
     # Test alur submit leave yang valid dan sanitasi input
     def test_submit_leave_creates_request_and_sanitizes_reason(self):
         # Login sebagai employee
