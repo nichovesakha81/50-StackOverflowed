@@ -1454,7 +1454,7 @@ Berikut adalah klasifikasi tingkat risiko yang digunakan sebagai standar penilai
 ### 4. Summary
 Bagian ini menjabarkan ringkasan dari hasil pengujian keamanan aplikasi dengan metode white box terhadap aplikasi Sistem HR & Payroll Perusahaan.
 
-* **Target URL:** `http://127.0.0.1:8000/` dam seluruh sub-rutenya `/*`
+* **Target URL:** `http://127.0.0.1:8000/` dan seluruh sub-rutenya `/*`
 * **Metode:** Manual Analysis & Automated Analysis (menggunakan ZAProxy & Nmap)
 
 Berdasarkan pengujian mendalam terhadap 4 parameter keamanan utama yang diwajibkan, yaitu Code Injection, Broken Authentication, CSRF, dan SQL/Database Injection, sistem keamanan aplikasi berhasil menahan seluruh simulasi serangan. Hal ini membuktikan bahwa implementasi *secure coding* pada aplikasi telah berjalan dengan baik.
@@ -1471,41 +1471,148 @@ Berdasarkan pengujian mendalam terhadap 4 parameter keamanan utama yang diwajibk
 
 Pengujian keamanan pada aplikasi Sistem HR & Payroll Perusahaan dilakukan melalui 5 tahapan sesuai dengan instruksi pengujian yang dinyatakan pada soal.
 
-#### Passive & Active Reconnaissance
-Pada tahap awal ini, dilakukan proses pengumpulan informasi untuk mengenali attack surface dari aplikasi. Passive reconnaissance merupakan proses pengumpulan informasi tanpa melakukan interaksi langsung yang dapat memengaruhi sistem target, seperti mengidentifikasi struktur aplikasi atau layanan yang digunakan. Sementara itu, active reconnaissance dilakukan dengan berinteraksi langsung dengan target, misalnya melalui scanning atau crawling untuk mengetahui endpoint, port, dan layanan yang aktif pada aplikasi. Proses ini dilakukan menggunakan dua tools utama, yaitu:
+#### Tahap 1: Passive & Active Reconnaissance
 
-* **Nmap:** 
-Tools ini digunakan untuk melakukan port scanning pada lingkungan lokal untuk mengetahui port dan layanan yang berjalan pada aplikasi. Hasil pemindaian menunjukkan bahwa port 8000 terbuka dan menjalankan layanan HTTP sebagai server pengembangan Django.
-![alt text](image/nmap.png)
+Pada tahap awal ini, dilakukan proses pengumpulan informasi untuk mengenali attack surface dari aplikasi. Passive reconnaissance merupakan proses pengumpulan informasi tanpa melakukan interaksi langsung terhadap target, seperti melalui OSINT (Open Source Intelligence), pengecekan domain, DNS lookup, atau identifikasi teknologi yang digunakan oleh aplikasi. Namun, dikarenakan aplikasi Sistem HR & Payroll Perusahaan diuji pada lingkungan pengembangan lokal atau *localhost* dan tidak tersedia secara publik di internet, tahapan passive reconnaissance tidak banyak diterapkan. Keterbatasan akses publik terhadap sistem membuat informasi eksternal mengenai aplikasi hampir tidak tersedia untuk dianalisis. Oleh karena itu, proses pengujian difokuskan pada active reconnaissance, yaitu proses pengumpulan informasi dengan melakukan interaksi langsung terhadap target. Tahap ini bertujuan untuk mengidentifikasi layanan aktif, endpoint aplikasi, port yang terbuka, dan attack surface yang dapat diakses oleh pengguna. Tahapan active reconnaissance ini dilakukan melalui port scanning dan crawling terhadap aplikasi web untuk memperoleh gambaran struktur sistem secara lebih mendalam.
 
-* **OWASP Zed Attack Proxy (ZAP):** 
-Tools ini digunakan sebagai proxy intersep dan alat spidering untuk melakukan crawling terhadap struktur website. Melalui proses ini, ditemukan berbagai endpoint penting seperti /absensi/, /manage-account/, /profil/, /payroll/, dan lainnya yang selanjutnya digunakan sebagai target pada tahap pengujian berikutnya.
-![alt text](image/zap.png)
+Proses active reconnaissance dilakukan menggunakan dua tools utama, yaitu:
+
+1. **Nmap (Network Mapper)**
+   Nmap digunakan untuk melakukan port scanning pada lingkungan lokal untuk mengetahui port dan layanan yang berjalan pada aplikasi. Pengujian dilakukan dengan menggunakan perintah:
+
+   ```
+   nmap -p 8000 127.0.0.1
+   ```
+   
+   ![alt text](image/nmap.png)
+
+   Hasil pemindaian menunjukkan bahwa port 8000 berada pada status *open* dan menjalankan layanan HTTP yang digunakan oleh server pengembangan Django. Informasi ini menunjukkan bahwa aplikasi dapat diakses melalui port tersebut dan menjadikannya sebagai *entry point* utama untuk proses pengujian berikutnya. Selain itu, hasil scanning juga membantu memastikan bahwa tidak terdapat layanan lain yang tidak diperlukan namun tetap terbuka pada lingkungan pengujian.
+
+2. **OWASP ZAP (OWASP Zed Attack Proxy)**
+   OWASP ZAP digunakan sebagai *intercepting proxy*, *crawler*, dan *vulnerability scanning tool* untuk memetakan struktur aplikasi web dan mengidentifikasi endpoint yang dapat diakses. Pada tahap awal, fitur *Automated Scan* standar milik ZAP hanya berhasil menemukan endpoint `/login/`. Hal ini terjadi karena sebagian besar route aplikasi dilindungi oleh mekanisme autentikasi Django menggunakan dekorator `@login_required` sehingga halaman lain tidak dapat diakses oleh pengguna anonim.
+   ![alt text](image/zap-automate.png)
+
+   Untuk mengatasi keterbatasan tersebut, proses reconnaissance dilanjutkan menggunakan fitur *Manual Explore* dengan menggunakan akun pengguna yang sah atau telah terdaftar sebelumnya untuk melewati proses autentikasi. Dengan pendekatan ini, ZAP berhasil melakukan crawling terhadap area aplikasi yang sebelumnya tersembunyi dan memetakan *attack surface* secara lebih menyeluruh. Beberapa endpoint sensitif berhasil diidentifikasi, seperti `/absensi/`, `/manage-account/`, `/profil/`, `/payroll/`, dan beberapa route lainnya. Endpoint-endpoint tersebut kemudian dianalisis lebih lanjut karena berpotensi menjadi target eksploitasi pada tahap pengujian keamanan berikutnya, terutama terkait kontrol akses, validasi input, pengelolaan sesi, dan perlindungan terhadap serangan berbasis autentikasi dan otorisasi.
+   ![alt text](image/zap.png)
 
 #### Tahap 2: Threat Modeling
-Setelah struktur utama aplikasi berhasil diidentifikasi pada tahap reconnaissance, dilakukan tahapan berikutnya yaitu threat modeling untuk menentukan bagian aplikasi yang memiliki risiko tinggi terhadap potensi serangan. Threat modeling merupakan proses analisis untuk mengidentifikasi kemungkinan target serangan, jenis ancaman yang dapat terjadi, dan area aplikasi yang berpotensi memiliki kerentanan keamanan. Tahapan ini penting untuk dilakukan agar proses penetration testing dapat lebih terarah dan berfokus pada fitur-fitur penting yang menangani autentikasi, pengelolaan data sensitif, dan perubahan data penting dalam sistem. Berdasarkan hasil analisis tersebut, target utama pengujian dikategorikan ke dalam empat jenis kerentanan utama, yaitu:
 
-1. **Broken Authentication:** 
-Pengujian difokuskan pada form login (/login/) dan mekanisme pengelolaan sesi pengguna. Pengujian dilakukan untuk memastikan sistem memiliki proteksi terhadap brute force attack, session hijacking, session fixation, dan akses ke halaman terproteksi tanpa autentikasi yang valid.
+Setelah proses *reconnaissance* selesai dilakukan dan struktur utama aplikasi telah berhasil dipetakan, tahap berikutnya yang akan dilakukan adalah *threat modeling*. Tahap ini bertujuan untuk mengidentifikasi aset penting, aktor sistem, titik masuk (*entry point*), batas kepercayaan (*trust boundary*), dan kemungkinan ancaman keamanan yang dapat dimanfaatkan penyerang pada aplikasi Sistem HR & Payroll Perusahaan. Proses ini dilakukan agar penetration testing dapat difokuskan pada komponen dengan risiko tertinggi dan memiliki dampak paling signifikan terhadap keamanan sistem. 
 
-2. **SQL/Database Injection:** 
-Pengujian dilakukan pada fitur yang berinteraksi langsung dengan database, seperti form pencarian dengan menggunakan search bar dan fungsi update draft payroll. Fokus pengujian adalah untuk memastikan bahwa input pengguna tidak dapat termanipulasi menggunakan payload SQL Injection untuk membaca, mengubah, dan menghapus data pada database.
+##### Identifikasi Komponen Sistem
 
-3. **Code Injection (XSS/SSTI):** 
-Pengujian dilakukan pada berbagai form input pengguna, seperti catatan absensi dan kolom feedback pada fitur Performance Evaluation. Hal ini dilakukan untuk memastikan bahwa aplikasi dapat melakukan validasi dan sanitasi input sehingga kode berbahaya, seperti script JavaScript atau template injection, tidak dapat dieksekusi oleh sistem ataupun browser pengguna lain.
+Sebelum melakukan pemetaan ancaman, terlebih dahulu dilakukan identifikasi terhadap komponen-komponen penting dalam aplikasi yaitu sebagai berikut:
 
-4. **CSRF:** 
-Pengujian dilakukan pada fitur yang menangani perubahan data penting, seperti Approve Payroll, Delete User, dan Update Profile. Fokus utama pengujian adalah memastikan setiap request sensitif telah dilindungi menggunakan CSRF token sehingga tidak dapat dieksekusi oleh pihak ketiga tanpa persetujuan pengguna yang sah.
+**1. Aktor dan Role Pengguna**
+
+Sistem HR & Payroll memiliki beberapa jenis pengguna dengan tingkat hak akses yang berbeda-beda, yaitu:
+
+* **Guest / Unauthenticated User**
+  Pengguna anonim yang belum melakukan autentikasi ke dalam sistem dan hanya dapat mengakses halaman publik seperti halaman login.
+
+* **Employee**
+  Pengguna atau karyawan dengan hak akses standar yang dapat mengakses fitur profil (`/profil/`), melakukan absensi (`/absensi/`), mengajukan cuti (*leave request*), dan melihat informasi pribadi miliknya sendiri.
+
+* **HR (Human Resources)**
+  Pengguna dengan hak akses khusus yang bertanggung jawab dalam pengelolaan sumber daya manusia, seperti memverifikasi dan menyetujui pengajuan cuti (*approve leave request*) serta memantau data absensi karyawan.
+
+* **Finance**
+  Pengguna dengan hak akses khusus yang memiliki wewenang dalam mengelola data penggajian, melakukan validasi payroll, dan menghasilkan slip gaji pegawai atau karyawan lainnya.
+
+* **Admin**
+  Pengguna dengan hak akses tertinggi yang dapat mengelola akun pengguna, melakukan konfigurasi sistem, mengatur role pengguna, dan mengakses seluruh fitur administratif seperti `/manage-account/`.
+
+**2. Aset Penting dan Data Sensitif**
+
+Aplikasi Sistem HR & Payroll Perusahaan mengelola berbagai data sensitif yang menjadi target utama dalam pengujian keamanan, yaitu:
+
+* Kredensial pengguna (username dan password).
+* Data pribadi karyawan seperti nama lengkap, email, dan alamat.
+* Informasi finansial berupa nominal gaji, slip payroll, dan status pembayaran.
+* Session cookie dan token autentikasi pengguna.
+* Data absensi dan evaluasi performa karyawan.
+
+Kebocoran atau manipulasi terhadap data-data tersebut dapat menimbulkan kerugian finansial dan pelanggaran privasi yang tentunya dapat merugikan perusahaan.
+
+**3. Entry Points (Titik Masuk Serangan)**
+
+Beberapa fitur yang menerima input langsung dari pengguna diidentifikasi sebagai *entry point* utama yang berpotensi menjadi target eksploitasi, yaitu:
+
+* Form login pada endpoint `/login/`.
+* Form absensi dan catatan kehadiran pada `/absensi/`.
+* Fitur pencarian data karyawan (*search bar*).
+* Form evaluasi performa.
+* Endpoint administratif seperti `/manage-account/`.
+* Tombol aksi sensitif seperti *Approve Payroll*, *Generate Payroll*, dan *Delete User*.
+
+Endpoint-endpoint tersebut akan dianalisis lebih lanjut karena memiliki kemungkinan menerima input berbahaya dari pengguna.
+
+**4. Trust Boundaries**
+
+Aplikasi memiliki beberapa batas keamanan (*trust boundary*) yang memisahkan level akses antar pengguna, yaitu:
+
+* **Boundary 1 – Guest vs Authenticated User**
+  Batas yang memisahkan pengguna anonim dengan pengguna yang telah login ke sistem. Batas ini dijaga menggunakan mekanisme autentikasi Django seperti `@login_required`.
+
+* **Boundary 2 – Employee vs Privileged Role**
+  Batas yang memisahkan pengguna biasa dengan akun yang memiliki hak akses atau hak khusus seperti HR, Finance, dan Admin. Pengamanan dilakukan menggunakan pembatasan otorisasi dan pemeriksaan role pengguna.
+
+* **Boundary 3 – Client vs Server**
+  Seluruh input dari sisi client dianggap tidak terpercaya sehingga harus divalidasi kembali di sisi server untuk mencegah manipulasi data dan injeksi kode berbahaya.
+
+##### Identifikasi Ancaman dan Prioritas Pengujian
+
+Berdasarkan hasil analisis komponen sistem, dilakukan pemetaan ancaman terhadap empat kategori keamanan utama yang menjadi fokus pengujian penetration testing, yaitu Broken Authentication, SQL Injection, Code Injection, dan Cross-Site Request Forgery (CSRF).
+
+| No | Topik Keamanan | Endpoint / Fitur Berisiko | Skenario Serangan | Likelihood | Impact | Prioritas |
+| -- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------ | ----------- |
+| 1 | **Broken Authentication** | `/login/`, `/profil/`, `/manage-account/`, `/performance/create/`, `/payroll/`, `/leave/` | Penyerang mencoba melakukan brute force login, mengakses endpoint tanpa autentikasi, atau memanfaatkan kelemahan kontrol akses untuk melihat dan memodifikasi data di luar otoritas role miliknya, seperti employee mencoba mengakses slip gaji karyawan lain atau membuat penilaian performa tanpa hak akses yang sesuai. | High | High | P1 (Kritis) |
+| 2 | **SQL Injection** | Search bar pengguna, fitur payroll, fitur performance, riwayat absensi, dan leave management | Penyerang menyisipkan payload SQL seperti `' OR 1=1 --` atau query manipulatif lainnya melalui parameter input dan URL untuk memodifikasi struktur query database dan memperoleh akses terhadap data sensitif seperti data payroll, absensi, evaluasi performa, maupun pengajuan cuti. | Medium | High | P2 (Tinggi) |
+| 3 | **Code Injection** | Form absensi, feedback performance, data profil pengguna, alasan cuti | Penyerang memasukkan payload JavaScript atau template berbahaya seperti `<script>alert(1)</script>` atau `{{7*7}}` ke dalam field input yang nantinya dirender kembali pada browser pengguna lain. Jika sanitasi gagal dilakukan, payload dapat mengeksekusi script berbahaya, mencuri session cookie, atau memanipulasi tampilan aplikasi. | Medium | Medium | P3 (Sedang) |
+| 4 | **Cross-Site Request Forgery (CSRF)** | Generate payroll, approve payroll, delete user, clock in/out, create performance evaluation, approve leave | Penyerang membuat halaman eksternal berbahaya yang secara otomatis mengirimkan request POST menggunakan sesi aktif korban yang sedang login. Jika endpoint tidak dilindungi token CSRF, aksi sensitif seperti approval payroll, penghapusan akun, atau approval cuti dapat dijalankan tanpa sepengetahuan pengguna yang valid. | Medium | High | P4 (Tinggi) |
+
+##### Analisis Ancaman Keamanan
+
+**1. Broken Authentication**
+
+Ancaman broken authentication berfokus pada kelemahan proses login, pengelolaan sesi, dan kontrol autentikasi pengguna. Penyerang dapat mencoba melakukan *brute force attack*, *credential stuffing*, atau memanfaatkan session cookie yang tidak dihancurkan dengan benar setelah logout. Dampak dari kerentanan ini sangat tinggi karena keberhasilan eksploitasi dapat menyebabkan *account takeover* terhadap akun HR atau Administrator. Jika akun dengan privilege tinggi berhasil diambil alih, penyerang dapat mengakses seluruh data payroll, memodifikasi data karyawan, dan melakukan manipulasi transaksi finansial perusahaan.
+
+**2. SQL Injection**
+
+Ancaman SQL Injection muncul apabila aplikasi membuat query database menggunakan input pengguna tanpa validasi atau *parameterized query*. Penyerang dapat memasukkan karakter khusus untuk mengubah logika query yang dijalankan oleh database. Eksploitasi SQL Injection berpotensi menyebabkan kebocoran data sensitif seperti informasi gaji dan rekening bank karyawan. Dalam kondisi yang lebih parah, penyerang juga dapat menghapus, memodifikasi, atau merusak keseluruhan isi database perusahaan.
+
+**3. Code Injection**
+
+Ancaman code injection terjadi ketika aplikasi tidak berhasil melakukan sanitasi atau escaping terhadap input pengguna sebelum dirender kembali ke halaman web. Penyerang dapat menyisipkan kode JavaScript berbahaya ke dalam form input seperti catatan absensi atau feedback performa. Jika payload berhasil tersimpan (*stored XSS*), skrip akan otomatis dijalankan ketika halaman dibuka oleh pengguna lain, khususnya HR atau Admin. Dampaknya meliputi pencurian session cookie, session hijacking, manipulasi tampilan halaman, dan pengambilalihan akun pengguna lain.
+
+**4. Cross-Site Request Forgery (CSRF)**
+
+Ancaman CSRF terjadi ketika aplikasi menerima request perubahan data penting tanpa melakukan validasi token keamanan yang unik. Penyerang dapat membuat halaman berbahaya yang secara otomatis mengirim request atas nama korban yang sedang login. Pada konteks Sistem HR & Payroll, serangan ini berpotensi digunakan untuk menyetujui payroll palsu, menghapus akun pengguna, atau memodifikasi data penting lainnya tanpa sepengetahuan korban. Dampak finansial dan operasional dari eksploitasi ini tergolong tinggi karena melibatkan integritas data perusahaan.
 
 #### Tahap 3: Scanning & Enumeration
-Pada tahap ini, dilakukan proses scanning dan enumeration untuk mendeteksi potensi kerentanan keamanan pada aplikasi, baik secara otomatis dan manual. Scanning merupakan proses pemindaian sistem untuk menemukan vulnerability yang mungkin terdapat pada aplikasi, sedangkan enumeration dilakukan untuk menggali informasi lebih detail terkait endpoint, parameter input, dan mekanisme autentikasi yang berpotensi menjadi target serangan. Pengujian dilakukan menggunakan dua metode, yaitu automated scanning dan manual testing agar hasil identifikasi kerentanan menjadi lebih akurat dan menyeluruh. Proses pengujian difokuskan pada empat kategori kerentanan utama, yaitu Code Injection, Broken Authentication, CSRF, dan SQL/Database Injection.
+Pada tahap ini dilakukan proses *scanning* dan *enumeration* untuk mengidentifikasi potensi kerentanan keamanan pada aplikasi Sistem HR & Payroll Perusahaan. Proses ini dilakukan dengan otomatis dan manual. *Scanning* merupakan proses pemindaian terhadap sistem untuk menemukan indikasi *vulnerability* yang mungkin terdapat pada aplikasi, sedangkan *enumeration* dilakukan untuk menemukan informasi lebih rinci terkait struktur endpoint, parameter input, mekanisme autentikasi, dan perilaku respons aplikasi terhadap berbagai jenis *payload* pengujian. Tahapan ini menjadi bagian penting dalam penetration testing karena hasil *enumeration* akan digunakan untuk menentukan titik masuk (*attack surface*) yang paling berpotensi dieksploitasi pada tahap berikutnya. Pengujian difokuskan pada empat kategori kerentanan utama, yaitu Code Injection, Broken Authentication, CSRF, dan SQL Injection. 
 
-1. **Automated Scanning:**
-Pada tahap automated scanning, digunakan tools berupa OWASP ZAP untuk melakukan active scan terhadap endpoint yang telah dipetakan sebelumnya. Proses ini bertujuan untuk mendeteksi potensi vulnerability secara otomatis, seperti missing security headers, session issues, dan indikasi dasar vulnerability injection. Selain itu, proses scanning juga membantu mengidentifikasi endpoint yang memiliki potensi risiko keamanan lebih tinggi untuk diuji lebih lanjut pada tahap manual testing.
+1. **Automated Scanning**
+
+Pada tahap *automated scanning*, digunakan OWASP ZAP sebagai alat utama untuk melakukan *Active Scan* terhadap struktur aplikasi web yang sebelumnya telah dipetakan pada tahap *reconnaissance*. Proses scanning dilakukan menggunakan fitur *Spider*, *Passive Scan*, *Automated Scan*, dan *Intercept Proxy* untuk mengidentifikasi endpoint, parameter input, dan potensi kerentanan keamanan pada aplikasi Sistem HR & Payroll. Pengujian dilakukan baik pada sesi anonim (*unauthenticated session*) dan sesi pengguna yang telah login (*authenticated session*) menggunakan beberapa role seperti Employee, HR, Finance, dan Admin. Melalui proses ini, sistem berhasil dipetakan secara menyeluruh, termasuk endpoint yang hanya dapat diakses setelah autentikasi. Hasil *automated scanning* menunjukkan bahwa sebagian besar endpoint sensitif telah dilindungi menggunakan mekanisme autentikasi dan otorisasi berbasis *Role-Based Access Control* (RBAC). Pengguna anonim yang mencoba mengakses halaman internal secara langsung akan diarahkan kembali ke halaman login melalui mekanisme redirect otomatis. Selain itu, hasil pemindaian juga menunjukkan bahwa aplikasi telah menerapkan proteksi CSRF pada form berbasis POST, tidak menampilkan *stack trace* database, serta menggunakan mekanisme *auto-escaping* bawaan Django untuk mencegah eksekusi input berbahaya pada halaman web. Selain menggunakan OWASP ZAP, dilakukan pula *port scanning* menggunakan Nmap untuk mengidentifikasi layanan aktif yang berjalan pada lingkungan lokal. Pemindaian dilakukan menggunakan perintah `nmap -p 8000 127.0.0.1` dan menunjukkan bahwa port `8000` berada pada status *open* dan menjalankan layanan HTTP sebagai Django development server. Hasil ini mengonfirmasi bahwa aplikasi berjalan pada satu titik masuk utama (*entry point*) melalui port tersebut dan tidak ditemukan layanan tambahan lain yang terbuka pada lingkungan pengujian.
 ![alt text](image/zap.png)
 
-2. **Manual Enumeration:**
-Pada tahap manual enumeration, pengujian dilakukan secara langsung menggunakan berbagai payload yang telah ditentukan untuk memverifikasi apakah kerentanan benar-benar dapat dieksploitasi pada aplikasi. Payload yang digunakan antara lain payload SQL Injection seperti `' OR 1=1 --`, script XSS seperti `<script>`, dan pengujian akses halaman tanpa autentikasi. Tahap ini dilakukan untuk memastikan bahwa mekanisme keamanan yang telah diterapkan pada aplikasi dapat memitigasi berbagai percobaan serangan yang dilakukan secara manual.
+2. **Manual Enumeration & Payload Testing**
+
+Meskipun *automated scanning* telah memberikan gambaran awal terhadap kondisi keamanan aplikasi, pengujian manual tetap dilakukan untuk memverifikasi apakah suatu kerentanan benar-benar dapat dieksploitasi atau hanya berupa indikasi teoritis. Proses *manual enumeration* dilakukan menggunakan *browser developer tools*, inspeksi *HTTP request/response*, modifikasi parameter form, dan fitur *intercept request* pada OWASP ZAP. Pengujian difokuskan pada endpoint yang menerima input pengguna, memproses autentikasi, melakukan perubahan data, atau mengakses data sensitif perusahaan. Pada kategori *Broken Authentication & Access Control*, pengujian dilakukan dengan mencoba mengakses endpoint sensitif seperti `/manage-account/`, `/payroll/`, dan `/performance/create/` tanpa autentikasi atau menggunakan role yang tidak sesuai. Hasil pengujian menunjukkan bahwa aplikasi memberikan respons HTTP 302 Redirect menuju halaman login atau HTTP 403 Forbidden ketika pengguna tidak memiliki hak akses yang sesuai. Hal ini mengindikasikan bahwa mekanisme autentikasi dan pembatasan role berhasil diterapkan dengan baik. Pada pengujian *SQL Injection*, dilakukan penyisipan payload seperti `' OR 1=1 --` dan variasi payload manipulatif lainnya pada form login, fitur pencarian pengguna, dan beberapa parameter input. Respons server menunjukkan bahwa aplikasi tetap memproses request secara normal tanpa menampilkan *database error* maupun *stack trace* internal. Selain itu, hasil query tetap terfilter sebagaimana mestinya, yang mengindikasikan bahwa sistem menggunakan Django ORM dan *parameterized query* sehingga input pengguna tidak dieksekusi sebagai instruksi SQL.
+
+Untuk pengujian *Code Injection*, dilakukan penyisipan payload seperti `<script>alert('XSS')</script>`, `"><img src=x onerror=alert(1)>`, dan `{{7*7}}` pada field input seperti catatan absensi, feedback evaluasi performa, dan alasan cuti. Hasil pengujian menunjukkan bahwa payload dirender kembali sebagai *plain text* dengan karakter berbahaya yang telah di-*escape* oleh sistem, misalnya `<` berubah menjadi `&lt;`. Tidak ditemukan eksekusi JavaScript maupun evaluasi template engine sehingga dapat disimpulkan bahwa mekanisme sanitasi dan *auto-escaping* bawaan Django berjalan dengan baik. Pada kategori *Cross-Site Request Forgery (CSRF)*, dilakukan pengujian dengan mengirimkan request POST tanpa menyertakan `csrfmiddlewaretoken` pada endpoint seperti `/generate-payroll/`, `/clock-in/`, dan `/leave/review/`. Server secara konsisten menolak request tersebut dengan respons HTTP 403 Forbidden disertai pesan *"CSRF verification failed"*. Temuan ini menunjukkan bahwa middleware CSRF Django aktif memverifikasi token keamanan pada seluruh request yang melakukan perubahan data.
+
+Dari tahapan tersebut, diperoleh hasil berikut: 
+
+| Topik Keamanan | Endpoint / Fitur Target | Metode / Payload Pengujian | Respons Server | Temuan Awal |
+| ------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Broken Authentication & Access Control** | `/login/`, `/manage-account/`, `/payroll/`, `/performance/create/` | Akses endpoint tanpa login, brute force login, manipulasi URL payroll ID, akses endpoint admin menggunakan akun Employee | HTTP 302 Redirect ke login, HTTP 403 Forbidden pada akses tidak sah | **Indikasi Aman.** Decorator autentikasi dan RBAC aktif memblokir akses ilegal berdasarkan role pengguna. |
+| **SQL Injection** | `/login/`, Search bar pengguna, `/performance/` | Payload: `' OR 1=1 --` | HTTP 200 OK tanpa database error, hasil query tetap terfilter normal | **Indikasi Aman.** Tidak ditemukan raw SQL execution maupun stack trace database. Mengindikasikan penggunaan Django ORM dan parameterized query. |
+| **Code Injection** | `/absensi/`, `/performance/`, `/leave/` | Payload: `<script>alert('XSS')</script>`, `"><img src=x onerror=alert(1)>`, `{{7*7}}` | Payload dirender sebagai plain text dan tidak dieksekusi browser | **Indikasi Aman.** Auto-escaping Django aktif dan sanitasi input berhasil mencegah eksekusi script berbahaya.                                    |
+| **Cross-Site Request Forgery (CSRF)** | `/generate-payroll/`, `/clock-in/`, `/leave/review/` | Mengirim POST request tanpa `csrfmiddlewaretoken`, replay request dari sesi lain | HTTP 403 Forbidden dengan pesan "CSRF verification failed" | **Indikasi Aman.** Middleware CSRF Django aktif memvalidasi token pada seluruh state-changing request. |
+
+Berdasarkan hasil *automated scanning*, *manual enumeration*, dan *payload testing*, aplikasi Sistem HR & Payroll menunjukkan implementasi kontrol keamanan dasar yang cukup baik pada sebagian besar endpoint penting. Sistem berhasil menerapkan autentikasi berbasis session Django, pembatasan akses menggunakan *Role-Based Access Control* (RBAC), penggunaan Django ORM untuk mitigasi SQL Injection, dan proteksi CSRF pada request berbasis POST. Selain itu, mekanisme *auto-escaping* dan sanitasi input berhasil mencegah eksekusi payload *Cross-Site Scripting (XSS)* dan *Server-Side Template Injection (SSTI)* pada berbagai field input pengguna. Selama proses pengujian, tidak ditemukan indikasi *stack trace leakage*, *database error disclosure*, *raw SQL execution*, dan endpoint administratif yang dapat diakses tanpa autentikasi. 
 
 #### Tahap 4: Exploitation & Testing
 Pada tahap ini, dilakukan proses eksploitasi secara terkontrol terhadap kerentanan yang berpotensi muncul berdasarkan hasil pemindaian sebelumnya. Pengujian berfokus pada empat kategori ancaman utama, yaitu SQL/Database Injection, Code Injection, CSRF, dan Broken Authentication. Karena aplikasi telah mengimplementasikan praktik secure coding yang baik di seluruh fiturnya, seluruh percobaan eksploitasi berhasil digagalkan oleh mekanisme pertahanan sistem.
@@ -1517,6 +1624,9 @@ Untuk Code Injection (XSS & SSTI), pengujian eksploitasi menargetkan berbagai in
 Eksploitasi Cross-Site Request Forgery (CSRF) dilakukan dengan mensimulasikan request modifikasi data yang berasal dari luar domain atau menggunakan token yang palsu. Pengujian dilakukan secara masif pada operasi write (POST) seperti pembaruan draf payroll, pembuatan penilaian, pengajuan cuti, hapus user, hingga clock-in absensi. Serangan gagal secara absolut dan ditolak dengan status HTTP 403 Forbidden. Kegagalan eksploitasi ini merupakan hasil dari kehadiran `CsrfViewMiddleware` yang mewajibkan penyertaan tag `{% csrf_token %}`. Karena token kriptografis unik ini terikat erat pada sesi aktif pengguna, eksekusi paksa lintas-situs tidak dapat dilakukan akibat pembatasan Same-Origin Policy pada browser.
 
 Pada kategori Broken Authentication, eksploitasi difokuskan pada percobaan masuk tanpa izin dan penyalahgunaan hak akses (Broken Access Control / IDOR). Percobaan brute force pada form login dihentikan oleh mekanisme rate limiting yang memblokir IP setelah lima kali kegagalan. Pengambilalihan sesi (session hijacking) pasca-logout gagal karena session token dihancurkan secara permanen oleh peladen. Selain itu, upaya eksploitasi otorisasi, seperti seorang Karyawan yang mencoba melakukan aksi persetujuan gaji (approve payroll), menyetujui cuti, atau menilai kinerja karyawan lain, seluruhnya berhasil diblokir. Penggunaan dekorator `@login_required` serta validasi Role-Based Access Control (RBAC) pada controller (seperti filter kueri berdasarkan `request.user`) memastikan prinsip Least Privilege berjalan dengan sangat ketat.
+Meskipun hasil *enumeration* menunjukkan bahwa sebagian besar kontrol keamanan telah berjalan dengan baik, seluruh hasil tersebut tetap perlu diverifikasi lebih lanjut melalui tahap *Exploitation & Testing*. Pada tahap ini dilakukan proses eksploitasi dan pengujian terhadap potensi kerentanan yang sebelumnya telah diidentifikasi pada tahap *threat modeling*, *scanning*, dan *enumeration*. Pengujian dilakukan secara terkontrol dan etis dengan hanya menargetkan aplikasi Sistem HR & Payroll milik kelompok sendiri yang berjalan pada lingkungan lokal (*localhost*). Seluruh pengujian dirancang agar tidak merusak integritas data maupun mengganggu fungsi utama aplikasi secara permanen. Pengujian difokuskan pada empat kategori kerentanan utama, yaitu *SQL Injection*, *Code Injection*, *Cross-Site Request Forgery (CSRF)*, dan *Broken Authentication*. Berdasarkan hasil eksploitasi yang dilakukan, sebagian besar percobaan serangan berhasil diblokir oleh mekanisme keamanan yang telah diterapkan pada aplikasi. Pada pengujian *SQL/Database Injection*, dilakukan percobaan eksploitasi menggunakan berbagai payload seperti `' OR '1'='1' --` pada fitur login, pencarian data karyawan, payroll, dan performance evaluation. Namun, seluruh payload gagal memanipulasi database maupun menampilkan error SQL. Hal ini terjadi karena aplikasi menggunakan Django ORM dan *parameterized query* sehingga input pengguna diperlakukan sebagai data biasa, bukan sebagai bagian dari instruksi SQL yang dapat dieksekusi oleh database. Pada pengujian *Code Injection*, dilakukan penyisipan payload seperti `<script>alert('XSS')</script>`, `<iframe>`, `<img onerror=alert(1)>`, dan `{{7*7}}` pada field input seperti feedback performance, notes absensi, dan alasan cuti. Payload berhasil tersimpan sebagai teks biasa namun tidak dieksekusi oleh browser maupun template engine. Sistem secara otomatis melakukan *escaping* terhadap karakter berbahaya sehingga tag HTML berubah menjadi bentuk aman. Selain itu, beberapa field juga memiliki proses sanitasi tambahan di sisi backend sebelum data disimpan ke database.
+
+Pada pengujian *Cross-Site Request Forgery (CSRF)*, dilakukan simulasi pengiriman request POST tanpa token CSRF yang valid pada endpoint sensitif seperti generate payroll, approve leave, dan create performance evaluation. Seluruh request ditolak oleh server dengan respons *HTTP 403 Forbidden* dan pesan *"CSRF verification failed"*. Hal ini menunjukkan bahwa middleware CSRF Django berjalan dengan baik dan berhasil memverifikasi keaslian request sebelum perubahan data diproses oleh sistem. Sementara itu, pada pengujian *Broken Authentication*, dilakukan percobaan akses endpoint tanpa login, manipulasi role pengguna, dan *brute force attack* pada halaman login. Sistem secara otomatis mengarahkan pengguna anonim kembali ke halaman login menggunakan mekanisme `@login_required`. Selain itu, endpoint tertentu hanya dapat diakses oleh role yang sesuai melalui implementasi *Role-Based Access Control*. Percobaan *brute force* juga berhasil dibatasi menggunakan mekanisme *rate limiting* sehingga akun atau IP akan diblokir sementara setelah beberapa kali percobaan login gagal.
 
 #### Tahap 5: Reporting & Remediation
 Setelah seluruh proses pengujian selesai dilakukan, hasil penetration testing didokumentasikan ke dalam laporan keamanan. Laporan ini mencakup detail skenario pengujian, langkah pengujian yang dilakukan, bukti hasil testing, dan hasil verifikasi terhadap mekanisme keamanan yang telah diterapkan pada aplikasi. Pengujian dilakukan untuk memastikan bahwa sistem telah berhasil memitigasi berbagai potensi kerentanan keamanan dan mampu memberikan perlindungan terhadap serangan yang diuji. Pada tahap ini juga dijelaskan bagaimana mekanisme keamanan yang telah diimplementasikan bekerja dalam mencegah eksploitasi kerentanan, seperti proteksi terhadap brute force attack, invalidasi session setelah logout, pembatasan akses halaman terproteksi, validasi input, serta penggunaan CSRF token. Penjelasan detail terkait hasil testing dan mitigasi keamanan dijabarkan pada masing-masing kategori pengujian, yaitu Broken Authentication, SQL/Database Injection, Code Injection, dan CSRF.
@@ -1654,7 +1764,7 @@ MITIGATED. Serangan Iframe/Code Injection berhasil dimitigasi dengan baik. Tidak
 ### 2. Broken Authentication in the application
 
 | Deskripsi | Keterangan |
-| :--- | :--- |
+| --- | --- |
 | **Reference No:** | WEB_VUL_02 |
 | **Risk Rating:** | High |
 | **Status:** | Mitigated | 
@@ -1754,6 +1864,123 @@ CWE: CWE-204 (Observable Response Discrepancy)
 2. Melakukan login kembali menggunakan username yang valid tetapi dengan password yang salah.
 ![alt text](image/ba-05-pma.png)
 3. Membandingkan kedua pesan error yang ditampilkan dan memastikan bahwa keduanya identik serta tidak memberikan petunjuk mengenai keberadaan username di dalam sistem. Sistem dinyatakan aman karena kedua skenario kegagalan login menampilkan pesan error yang sama, yaitu "Username atau password salah." Aplikasi tidak membocorkan informasi apakah suatu username terdaftar di sistem atau tidak sehingga teknik user enumeration tidak dapat diterapkan.
+
+### 3. Cross-Site Request Forgery (CSRF) in the Application
+
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Reference No:** | WEB_VUL_03 |
+| **Risk Rating:** | High |
+| **Status:** | Mitigated | 
+| **Tools Used:** | Browser Developer Tools (Chrome DevTools), Dokumen HTML Eksternal (csrf_attack.html), Testing Endpoint Manual |
+
+**Vulnerability Description:** 
+
+Cross-Site Request Forgery (CSRF) adalah jenis kerentanan keamanan web di mana penyerang memanipulasi browser target untuk mengirimkan permintaan yang tidak sah (unauthorized request) ke aplikasi web atas nama pengguna yang sudah terautentikasi. Kerentanan ini mengeksploitasi sifat dasar browser yang secara otomatis menyertakan kredensial sesi seperti session cookies pada setiap permintaan HTTP yang dikirimkan ke domain target, meskipun permintaan tersebut dipicu dari situs pihak ketiga yang berbeda (cross-origin). 
+
+Dalam konteks aplikasi HR dan Payroll ini, serangan CSRF dapat terjadi jika sistem menerima permintaan POST untuk mengubah data tanpa memvalidasi identitas dan niat sadar dari pengguna yang mengirimkannya. Penyerang dapat membuat halaman web berbahaya yang dirancang khusus untuk mengirimkan parameter form tertentu secara otomatis ke server lokal aplikasi. Saat pengguna dengan hak akses tinggi (seperti HR atau Finance) membuka halaman berbahaya tersebut dalam keadaan sesi login yang masih aktif, browser akan mengeksekusi request tersebut dengan hak akses penuh pengguna tersebut tanpa adanya konfirmasi lebih lanjut.
+
+**Vulnerable URLs / Target Endpoints:**
+
+Potensi serangan ini menargetkan seluruh rute fungsionalitas yang melakukan modifikasi data atau operasi menulis (state-changing operations) menggunakan metode HTTP POST, misalnya pada modul payroll:
+* POST /payroll/generate/ (Fungsi pembuatan draf gaji baru oleh role HR)
+* POST /payroll/update/<uuid:payroll_id>/ (Fungsi pengubahan nilai draf gaji oleh role HR)
+* POST /payroll/approve/<uuid:payroll_id>/ (Fungsi persetujuan pembayaran gaji oleh role Finance)
+
+**Implications / Consequences of not Fixing the Issue:**
+
+Konsekuensi dari tidak dimitigasinya kerentanan CSRF pada modul Payroll memiliki tingkat risiko finansial yang sangat fatal. Jika celah ini dibiarkan terbuka, beberapa skenario eksploitasi berbahaya yang dapat merugikan integritas finansial perusahaan seperti:
+
+1. Manipulasi nilai kompensasi gaji, di mana penyerang dapat memanfaatkan sesi aktif milik user HR untuk mengubah komponen draf gaji secara sepihak. Dengan menembak endpoint POST /payroll/update/<uuid:payroll_id>/, penyerang dapat menaikkan nilai tunjangan (allowance) atau memangkas nilai potongan (deduction) karyawan tertentu secara tidak sah.
+2. Pencairan dana ilegal melalui manipulasi tautan eksternal, penyerang dapat memicu persetujuan draf gaji secara otomatis pada akun Finance melalui rute /payroll/approve/<uuid:payroll_id>/.
+3. Ancaman malicious insider, di mana penyerang internal (malicious insider) yang memiliki akses atau berhasil mendapatkan URL spesifik beserta UUID dari draf gaji yang valid dapat menyusun form serangan yang sangat presisi untuk membajak data penggajian sistem.
+
+Seluruh aktivitas manipulasi data ini akan terekam di dalam basis data aplikasi dan Audit Log seolah-olah dilakukan secara sadar oleh personil HR atau Finance yang sah, sehingga dapat mengacaukan validitas audit internal.
+
+**Remediation & Suggested Countermeasures:**
+Aplikasi Sistem HR & Payroll ini telah menerapkan strategi defense in depth untuk memastikan seluruh rute POST aman dari manipulasi cross-origin dengan cara:
+
+1. Penerapan Synchronizer Token Pattern, di mana pada sisi frontend, setiap formulir input yang melakukan operasi menulis telah disisipkan template tag {% csrf_token %} secara eksplisit. Mekanisme ini bertugas untuk menyuntikkan token rahasia yang unik, terenkripsi, dan berbeda untuk setiap sesi pengguna ke dalam elemen form secara otomatis sebagai hidden input.
+2. Validasi Middleware, di mana pada sisi backend, aplikasi mengaktifkan komponen django.middleware.csrf.CsrfViewMiddleware di dalam konfigurasi global aplikasi. Middleware ini bertugas sebagai penjaga gerbang utama yang melakukan cross validation terhadap token yang dikirimkan oleh klien dengan token yang tersimpan pada sesi server. Jika ada ketidakcocokan atau tokennya tidak ada, request langsung diblokir di awal koneksi.
+3. Dekorator proteksi yang spesifik, di mana view penting pada sistem juga dilindungi dengan dekorator @csrf_protect untuk memaksimalkan perlindungan token di tingkat controller.
+4. Verifikasi Header Origin dan Referer, di mana sistem melakukan pemeriksaan ketat terhadap Header Origin dan Referer pada setiap request POST yang masuk. Header Origin menginformasikan domain asal dari mana request dipicu, sedangkan Referer menginformasikan URL halaman sebelumnya. Jika request berasal dari luar domain aplikasi atau memuat nilai null origin, sistem akan mendeteksi anomali sumber tersebut dan langsung memutus koneksi sebelum masuk ke logika fitur.
+
+**References:**
+* CWE-352: Cross-Site Request Forgery (CSRF)
+* OWASP Top 10: Anti-CSRF Mitigation Patterns
+
+#### **Proof of Concept (PoC) & Test Execution:**
+
+**1. TC-CSRF-01: CSRF Token Presence on Forms**
+
+Langkah Pengujian:
+1. Melakukan login ke dalam sistem menggunakan akun kredensial yang valid dengan role HR.
+2. Membuka halaman formulir Generate Payroll pada rute /payroll/generate/ atau halaman Update Payroll pada rute /payroll/update/<uuid:payroll_id>/.
+3. Mengklik kanan pada area form di browser, lalu memilih menu Inspect Element untuk membuka Chrome Developer Tools dan melihat struktur kode HTML form yang dirender.
+
+Hasil: Sistem dinyatakan aman karena di dalam elemen <form> yang menggunakan metode POST, ditemukan sebuah input tersembunyi yang dibuat secara otomatis oleh backend, yaitu <input type="hidden" name="csrfmiddlewaretoken" value="[nilai_token_rahasia]">. Elemen ini juga terimplementasi secara konsisten pada form Update Payroll.
+
+Kesimpulan: MITIGATED. Keberadaan token kriptografis unik ini memastikan bahwa formulir memiliki parameter wajib yang tidak dapat ditebak oleh pihak ketiga.
+
+Bukti Foto terkait TC-CSRF-01  
+![alt text](image/csrf-01-payroll.png)
+![alt text](image/csrf-01-pma.png)
+![alt text](image/csrf-01-performance.png)
+![alt text](image/csrf-01-absensi.png)
+
+**2. TC-CSRF-02: Request dengan CSRF Token Invalid Ditolak**
+
+Langkah Pengujian:
+1. Berada pada halaman form Payroll dengan sesi login HR yang aktif.
+2. Membuka Chrome Developer Tools (Inspect Element) pada bagian hidden input csrfmiddlewaretoken.
+3. Melakukan manipulasi langsung pada sisi klien dengan mengubah satu karakter saja pada value token asli yang tertera di browser devtools tersebut untuk menjadikannya tidak valid.
+4. Mengklik tombol Submit untuk mengirimkan data draf gaji ke server dengan token yang telah dimanipulasi tersebut.
+
+Hasil: Server mendeteksi bahwa token yang dikirimkan telah mengalami perubahan dan tidak lagi cocok dengan token sesi di sisi server. Permintaan langsung digagalkan dan server mengembalikan respons kesalahan HTTP 403 Forbidden. Logika fungsi pada modul Payroll tidak dieksekusi sama sekali.
+
+Kesimpulan: MITIGATED. Pengujian ini membuktikan bahwa sistem memiliki kemampuan validasi yang sensitif terhadap keaslian token dan menolak segala bentuk modifikasi token dari sisi klien.
+
+Bukti Foto terkait TC-CSRF-02  
+![alt text](image/csrf-02-payroll.png)
+![alt text](image/csrf-02-pma.png)
+![alt text](image/csrf-02-performance.png)
+![alt text](image/csrf-02-absensi.png)
+
+**3. TC-CSRF-03 & TC-CSRF-04j: Simulasi Cross-Origin Request pada Modul Finansial**
+
+Kedua test case ini dapat digabungkan secara praktis untuk menghasilkan simulasi serangan. TC-CSRF-03 mewakili metode vektor serangan dari luar domain (Cross-Origin Request), sementara TC-CSRF-04j mewakili target eksploitasinya, yaitu manipulasi nilai gaji pada sistem (Fitur Update Payroll).
+
+Langkah Pengujian:
+1. Menyiapkan sebuah file HTML dummy (csrf_attack.html) yang berlokasi di luar domain aplikasi lokal. File ini memuat form POST tersembunyi yang langsung menargetkan endpoint pembaruan draf gaji, dengan payload allowance (tunjangan) yang dimanipulasi menjadi nilai ekstrem.
+2. Kode payload serangan yang digunakan adalah sebagai berikut:
+```
+<html>
+  <body>
+    <h1>Simulasi Web Hacker, Ngebajak Gaji!</h1>
+    <form action="http://127.0.0.1:8000/payroll/update/0a6f12a6-dfe2-45d4-8466-e042f71898e2/" method="POST">
+        <input type="hidden" name="employee_id" value="12345-67890">
+        <input type="hidden" name="period" value="Hacked 2026">
+        <input type="hidden" name="allowance" value="99999999">
+        <input type="hidden" name="deduction" value="0">
+        <input type="submit" value="Klik untuk Klaim Bonus!">
+    </form>
+  </body>
+</html>
+```
+3. Memastikan sesi login pengguna dengan otorisasi HR sedang aktif di browser.
+4. File csrf_attack.html dibuka pada tab browser baru, lalu tombol "Klik untuk Klaim Bonus!" ditekan untuk memicu eksekusi request secara paksa menggunakan cookie sesi HR yang sah.
+
+Hasil: Meskipun browser mengirimkan cookie sesi secara otomatis, server langsung mendeteksi ketiadaan parameter otentikasi csrfmiddlewaretoken dan anomali pada Header Origin. Server seketika menghentikan proses koneksi dan melempar respons HTTP 403 Forbidden. Pengecekan pada database mengonfirmasi bahwa nilai tunjangan gaji tidak berubah menjadi 99999999.
+
+Kesimpulan: MITIGATED. Eksploitasi pembajakan data finansial berhasil digagalkan. Sistem terbukti aman dari manipulasi eksternal berkat validasi ketat dari lapisan middleware sebagai pelindung.
+
+Bukti Foto terkait TC-CSRF-03  
+![alt text](image/csrf-03-absensi.png) 
+![alt text](image/csrf-03-payroll.png) -> Bukti sistem menolak request dari luar domain.
+
+Bukti Foto terkait TC-CSRF-04j  
+![alt text](image/csrf-04j-payroll.png) -> Bukti endpoint update payroll berhasil diblokir dari serangan.
+![alt text](image/csrf-04-performance.png)
 
 ### 5. Missing security headers
 
