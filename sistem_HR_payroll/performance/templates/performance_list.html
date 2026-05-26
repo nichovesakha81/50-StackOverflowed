@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{% include 'navbar.html' %}
+
+<div class="mx-auto pt-24 px-6 lg:px-8 pb-10 bg-main min-h-screen">
+
+    {% if messages %}
+    <div class="mb-6 grid gap-2">
+        {% for message in messages %}
+        <div class="p-4 text-sm font-medium rounded-lg shadow-sm
+            {% if message.tags == 'error' %} bg-red-50 text-red-700 border-l-4 border-red-500
+            {% else %} bg-green-50 text-green-700 border-l-4 border-green-500 {% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- header -->
+    <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-primary">Penilaian Kinerja</h2>
+        {% if is_evaluator %}
+        <a href="{% url 'performance_create' %}"
+           class="bg-primary text-white font-bold py-2 px-5 rounded transition duration-200 shadow-sm hover:opacity-90">
+            + Buat Penilaian
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- tabel evaluasi -->
+    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
+        {% if is_evaluator %}
+        <h3 class="text-lg font-bold text-primary mb-4 border-b pb-2">Penilaian yang Telah Diberikan</h3>
+        {% else %}
+        <h3 class="text-lg font-bold text-primary mb-4 border-b pb-2">Riwayat Penilaian Kinerja Saya</h3>
+        {% endif %}
+
+        {% if evaluations %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-main text-primary text-sm uppercase">
+                        {% if is_evaluator %}
+                        <th class="p-3 border-b border-gray-200">Karyawan</th>
+                        {% else %}
+                        <th class="p-3 border-b border-gray-200">Penilai</th>
+                        {% endif %}
+                        <th class="p-3 border-b border-gray-200">Periode</th>
+                        <th class="p-3 border-b border-gray-200">Rating</th>
+                        <th class="p-3 border-b border-gray-200">Feedback</th>
+                        <th class="p-3 border-b border-gray-200">Tanggal</th>
+                        <th class="p-3 border-b border-gray-200 text-center">Aksi</th>                    </tr>
+                </thead>
+                <tbody>
+                    {% for eval in evaluations %}
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                        <td class="p-3">
+                            {% if is_evaluator %}
+                            <p class="font-bold text-slate-800">{{ eval.employee.full_name|default:eval.employee.username }}</p>
+                            <p class="text-xs text-gray-500">{{ eval.employee.employee_code }}</p>
+                            {% else %}
+                            <p class="font-bold text-slate-800">{{ eval.evaluator.full_name|default:eval.evaluator.username }}</p>
+                            <p class="text-xs text-gray-500">{{ eval.evaluator.role }}</p>
+                            {% endif %}
+                        </td>
+                        <td class="p-3">
+                            <p class="text-sm text-gray-700 font-medium">{{ eval.period }}</p>
+                        </td>
+                        <td class="p-3">
+                            <span class="px-2 py-1 text-xs font-bold rounded-full
+                                {% if eval.rating >= 4 %} bg-green-100 text-green-800
+                                {% elif eval.rating == 3 %} bg-yellow-100 text-yellow-800
+                                {% else %} bg-red-100 text-red-800 {% endif %}">
+                                {{ eval.rating }}/5 — {{ eval.get_rating_display }}
+                            </span>
+                        </td>
+                        <td class="p-3 max-w-xs">
+                            <p class="text-sm text-gray-600 truncate">{{ eval.feedback }}</p>
+                        </td>
+                        <td class="p-3">
+                            <p class="text-xs text-gray-500">{{ eval.created_at|date:"d M Y" }}</p>
+                        </td>
+
+                        <td class="p-3 align-middle text-center">
+                            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 h-full">
+                                <a href="{% url 'performance_detail' eval.evaluationId %}"
+                                class="text-primary hover:underline text-sm font-medium whitespace-nowrap">
+                                    Detail
+                                </a>
+
+                                {% if request.user == eval.evaluator or request.user.role == 'HR' %}
+                                <button onclick="openModal('editModal-{{ eval.evaluationId }}')"
+                                class="text-primary hover:text-primary-hover transition cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5h2M12 3v2m6.586 2.414a2 2 0 010 2.828l-8.586 8.586L7 19l.172-2.172 8.586-8.586a2 2 0 012.828 0z" />
+                                    </svg>
+                                </button>
+                                {% endif %}
+
+                                {% if request.user.role == 'HR' or request.user.role == 'Admin' %}
+                                <button onclick="openModal('deleteModal-{{ eval.evaluationId }}')"
+                                class="text-red-500 hover:text-red-700 transition cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12M9 7V4h6v3m-8 0l1 13h6l1-13" />
+                                    </svg>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+
+                    {% if request.user == eval.evaluator or request.user.role == 'HR' %}
+                    <div id="editModal-{{ eval.evaluationId }}" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black bg-opacity-50 transition-opacity">
+                        <div class="bg-white rounded-xl shadow-lg w-full max-w-md p-6 relative">
+                            <button onclick="closeModal('editModal-{{ eval.evaluationId }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                            <h3 class="text-lg font-bold text-primary mb-4">Edit Penilaian Kinerja</h3>
+                            <form method="POST" action="{% url 'performance_edit' eval.evaluationId %}">
+                                {% csrf_token %}
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1 text-left">Rating (1-5)</label>
+                                    <input type="number" name="rating" min="1" max="5" value="{{ eval.rating }}" class="w-full border border-gray-300 p-2 rounded-md focus:ring-primary focus:border-primary" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1 text-left">Feedback</label>
+                                    <textarea name="feedback" rows="4" class="w-full border border-gray-300 p-2 rounded-md focus:ring-primary focus:border-primary" required>{{ eval.feedback }}</textarea>
+                                </div>
+                                <div class="flex justify-end gap-2 mt-6">
+                                    <button type="button" onclick="closeModal('editModal-{{ eval.evaluationId }}')" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition">Batal</button>
+                                    <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-opacity-90 rounded-md transition">Simpan Perubahan</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if request.user.role == 'HR' or request.user.role == 'Admin' %}
+                    <div id="deleteModal-{{ eval.evaluationId }}" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black bg-opacity-50 transition-opacity">
+                        <div class="bg-white rounded-xl shadow-lg w-full max-w-sm p-6 relative text-center">
+                            <button onclick="closeModal('deleteModal-{{ eval.evaluationId }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+                                <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-900 mb-2">Hapus Penilaian?</h3>
+                            <p class="text-sm text-gray-500 mb-6">Apakah Anda yakin ingin menghapus penilaian kinerja untuk <b>{{ eval.employee.full_name|default:eval.employee.username }}</b>? Tindakan ini tidak dapat dibatalkan.</p>
+                            <form method="POST" action="{% url 'performance_delete' eval.evaluationId %}">
+                                {% csrf_token %}
+                                <div class="flex justify-center gap-3">
+                                    <button type="button" onclick="closeModal('deleteModal-{{ eval.evaluationId }}')" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition w-full">Batal</button>
+                                    <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-md transition w-full">Hapus</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="py-8 text-center flex flex-col items-center justify-center">
+            <p class="text-gray-500 font-medium">Belum ada data penilaian kinerja.</p>
+            {% if is_evaluator %}
+            <a href="{% url 'performance_create' %}" class="mt-3 text-primary hover:underline text-sm">
+                Buat penilaian pertama →
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    function openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.remove('hidden');
+        }
+    }
+
+    function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+    }
+
+    // menutup modal jika area gelap di luar kotak putih di-klik
+    window.onclick = function(event) {
+        if (event.target.classList.contains('bg-black')) {
+            event.target.classList.add('hidden');
+        }
+    }
+</script>
+{% endblock %}

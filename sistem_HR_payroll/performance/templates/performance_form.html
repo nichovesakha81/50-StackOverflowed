@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{% include 'navbar.html' %}
+
+<div class="mx-auto pt-24 px-6 lg:px-8 pb-10 bg-main min-h-screen">
+
+    {% if messages %}
+    <div class="mb-6 grid gap-2">
+        {% for message in messages %}
+        <div class="p-4 text-sm font-medium rounded-lg shadow-sm
+            {% if message.tags == 'error' %} bg-red-50 text-red-700 border-l-4 border-red-500
+            {% else %} bg-green-50 text-green-700 border-l-4 border-green-500 {% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 max-w-2xl mx-auto">
+        <h3 class="text-lg font-bold text-primary mb-6 border-b pb-2">Buat Penilaian Kinerja</h3>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="mb-4">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                    Karyawan yang Dinilai <span class="text-red-500">*</span>
+                </label>
+                <select name="employee" required
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary bg-white">
+                    <option value="">-- Pilih Karyawan --</option>
+                    {% for sub in subordinates %}
+                    <option value="{{ sub.userId }}">
+                        {{ sub.full_name|default:sub.username }} ({{ sub.employee_code }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                    Periode Penilaian <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="period" required
+                       placeholder="Contoh: Q1 2026, Januari 2026"
+                       maxlength="50"
+                       class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                    Rating Kinerja <span class="text-red-500">*</span>
+                </label>
+                <select name="rating" required
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary bg-white">
+                    <option value="">-- Pilih Rating --</option>
+                    <option value="5">5 — Sangat Baik</option>
+                    <option value="4">4 — Baik</option>
+                    <option value="3">3 — Cukup</option>
+                    <option value="2">2 — Kurang</option>
+                    <option value="1">1 — Sangat Kurang</option>
+                </select>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                    Feedback / Komentar <span class="text-red-500">*</span>
+                </label>
+                <textarea name="feedback" required rows="5"
+                    placeholder="Tuliskan feedback atau komentar untuk karyawan..."
+                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+                <p class="text-xs text-gray-400 mt-1">Feedback akan ditampilkan kepada karyawan yang bersangkutan.</p>
+            </div>
+
+            <div class="flex gap-3">
+                <a href="{% url 'performance_list' %}"
+                   class="flex-1 text-center border border-gray-300 text-gray-700 font-medium py-2 px-4 rounded transition hover:bg-gray-50">
+                    Batal
+                </a>
+                <button type="submit"
+                    class="flex-[2] bg-primary text-white font-bold py-2 px-4 rounded transition duration-200 shadow-sm hover:opacity-90">
+                    Simpan Penilaian
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
