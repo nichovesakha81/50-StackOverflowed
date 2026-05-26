@@ -1620,6 +1620,76 @@ CWE: CWE-204 (Observable Response Discrepancy)
 ![alt text](image/ba-05-pma.png)
 3. Membandingkan kedua pesan error yang ditampilkan dan memastikan bahwa keduanya identik serta tidak memberikan petunjuk mengenai keberadaan username di dalam sistem. Sistem dinyatakan aman karena kedua skenario kegagalan login menampilkan pesan error yang sama, yaitu "Username atau password salah." Aplikasi tidak membocorkan informasi apakah suatu username terdaftar di sistem atau tidak sehingga teknik user enumeration tidak dapat diterapkan.
 
+
+
+### 4. SQL/Database Injection in the application
+
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Reference No:** | WEB_VUL_03 |
+| **Risk Rating:** | High |
+| **Status:** | Mitigated | 
+| **Tools Used:** | Browser, Automated Unit Testing, Source Code Analysis |
+
+**Vulnerability Description:** SQL Injection (SQLi) terjadi ketika aplikasi web menerima input dari pengguna dan meneruskannya ke instruksi database tanpa melalui proses sanitasi, validasi, atau parameterisasi yang tepat. Kerentanan ini memungkinkan penyerang untuk memanipulasi query SQL yang dieksekusi oleh database backend. Dalam skenario serangan nyata, penyerang dapat menyisipkan perintah SQL berbahaya untuk mengubah logika eksekusi database sehingga mereka dapat membaca, memodifikasi, atau menghapus data sensitif yang seharusnya tidak dapat diakses.
+
+**Vulnerability Identified by / How It Was Discovered:** Manual Analysis & Automated Analysis (White-box Unit Test)
+
+**Vulnerable URLs / Target Endpoints:**
+* `http://127.0.0.1:8000/login/` 
+* `http://127.0.0.1:8000/manage-account/` 
+* `http://127.0.0.1:8000/performance/`
+* Seluruh endpoint yang berinteraksi langsung dengan operasi pembacaan dan penulisan database.
+
+**Implications / Consequences of not Fixing the Issue:**
+Apabila aplikasi rentan terhadap SQL Injection, penyerang dapat melewati mekanisme autentikasi dan langsung masuk ke dalam sistem sebagai pengguna dengan hak akses tinggi seperti Admin atau HR tanpa memerlukan password yang sah. Selain itu, penyerang dapat melakukan pencurian data untuk mengambil informasi sensitif perusahaan, seperti detail data personal karyawan, struktur gaji (payroll), serta kredensial akun pengguna lainnya. Pada tingkat dampak paling fatal, penyerang berpotensi mengeksekusi perintah manipulasi data (DDL/DML) untuk mengubah nominal penggajian secara ilegal atau menghapus seluruh tabel yang berakibat pada kelumpuhan operasional perusahaan secara total.
+
+**Implemented Countermeasures:**
+Sistem pada aplikasi ini telah mengimplementasikan kontrol keamanan tingkat kode (secure coding) berikut:
+* Pemanfaatan arsitektur Object-Relational Mapping (ORM) bawaan dari framework Django untuk menangani seluruh interaksi dengan database.
+* Penerapan mekanisme Parameterized Queries secara otomatis melalui fungsi ORM (seperti `.filter()`, `.exclude()`, atau `get_object_or_404()`). Input pengguna dipisahkan secara tegas dari struktur query SQL dan murni diperlakukan sebagai nilai data (parameter) yang tidak dapat dieksekusi.
+* Pelarangan penggunaan Raw SQL (string concatenation) di seluruh file controller (`views.py`) dan `models.py`. Sistem sama sekali tidak memanggil fungsi eksekusi mentah seperti `.raw()` atau `cursor.execute()` pada fitur-fitur berisiko.
+
+**References:** * https://owasp.org/www-project-top-ten/2017/A1_2017-Injection
+* https://cwe.mitre.org/data/definitions/89.html
+
+#### **Proof of Concept (PoC) & Test Execution:**
+
+**1. TC-SQLi-01 : Login Bypass via SQL Injection**
+
+CWE: CWE-89 (Improper Neutralization of Special Elements used in an SQL Command)
+
+**Langkah Pengujian:**
+1. Mengakses halaman utama login pada `http://127.0.0.1:8000/login/`.
+2. Memasukkan payload modifikasi logika SQL standar, yaitu `' OR '1'='1' --` ke dalam kolom Username. Kolom password diisi dengan karakter sembarang.
+3. Melakukan submit form. Aplikasi dengan tepat mengidentifikasi input tersebut sebagai string biasa yang tidak ada di database, bukan sebagai instruksi query, sehingga sistem menolak akses dan memunculkan pesan error "Username atau password salah." 
+![alt text](image/sqli-01-pma.png)
+4. Melakukan verifikasi white-box pada source code (file `views.py`). Pemeriksaan menunjukkan bahwa proses login dieksekusi menggunakan fungsi bawaan `user = authenticate(...)` yang di belakang layar telah membungkus input dengan lapisan parameterisasi yang aman.
+![alt text](image/sqli-03-pma.png)
+
+**2. TC-SQLi-02 : Data Extraction via Search Input & Text Fields**
+
+CWE: CWE-89 (SQL Injection)
+
+**Langkah Pengujian:** 1. Login menggunakan akun terautentikasi dan menuju ke halaman Manage User (`/manage-account/`).
+2. Menyisipkan payload pencurian data melalui metode UNION Based SQLi, yaitu `' UNION SELECT username, password, null FROM users --` pada kolom pencarian.
+3. Aplikasi tidak mengalami crash (tidak memunculkan Error 500) dan tidak membocorkan data database. Sistem menanganinya dengan aman dengan menampilkan hasil "Tidak ada data pengguna yang sesuai."
+![alt text](image/sqli-02-pma.png)
+4. Pengujian selanjutnya dilakukan pada halaman Performance. Formulir feedback yang diinput dengan syntax SQL berbahaya beserta script eksternal hanya disimpan dan ditampilkan kembali secara murni sebagai teks (plain text), membuktikan berjalannya fungsi ORM beserta mekanisme escaping.
+![alt text](image/sqli-02-performance.png)
+5. Sebagai lapisan perlindungan tambahan (Defense in Depth), apabila penyerang mencoba menyisipkan payload dengan memaksa masuk ke dalam data kinerja yang bukan wewenangnya, sistem secara langsung memblokir akses dan memunculkan error "Akses ditolak. Anda tidak memiliki izin untuk melihat penilaian ini."
+![alt text](image/sqli-04-performance.png)
+
+**3. TC-SQLi-03 : Parameterized Query Verification (Automated Unit Test)**
+
+CWE: CWE-89 (Improper Neutralization of Special Elements used in an SQL Command)
+
+**Langkah Pengujian:**
+1. Membuka antarmuka Terminal atau Command Prompt pada environment aplikasi lokal.
+2. Menjalankan unit test otomatis yang dirancang khusus untuk membombardir endpoint dengan payload SQL ganas: `python manage.py test performance.tests.PerformanceEvaluationTests.test_sqli_orm_whitebox_performance_views --verbosity=2`.
+3. Memeriksa log output pada terminal. Hasil tes mengembalikan status `OK` (seluruh tes berhasil terlewati tanpa menimbulkan eksploitasi). Hal ini memvalidasi secara pasti bahwa endpoint aplikasi tahan terhadap serangan injeksi database.
+![alt text](image/sqli-03-performance.png)
+
 ### 5. Missing security headers
 
 | Deskripsi | Keterangan |
