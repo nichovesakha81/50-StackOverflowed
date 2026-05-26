@@ -1215,6 +1215,8 @@ git clone https://github.com/nichovesakha81/50-StackOverflowed.git
 13. Maka, sekarang anda sudah masuk ke dalam landing page aplikasi kami, yaitu halaman login
 ![alt text](image/login.png)
 
+Untuk melakukan testing pada modul/fitur absensi, Anda diharuskan menggunakan versi django yang compatible. Jika anda menggunakan python versi 3.12, anda dapat menggunakan package django yang terdapat di requirements.txt. Namun, jika python anda versi >=3.14, anda diharuskan menggunakan django versi >=5.2 (pip install "django>=5.2,6.0")
+
 Anda tidak dapat melakukan registrasi atau membuat akun sendiri karena seluruh akun hanya dapat dibuat oleh admin. Oleh karena itu, untuk penggunaan awal Anda dapat login menggunakan beberapa akun yang telah disediakan. Sistem memiliki total 5 role, yaitu admin, manager, HR, finance, dan employee. Seluruh akun menggunakan password default yang sama, yaitu password123.
 
 Berikut daftar username yang valid untuk login:
@@ -1980,6 +1982,78 @@ Bukti Foto terkait TC-CSRF-03
 Bukti Foto terkait TC-CSRF-04j  
 ![alt text](image/csrf-04j-payroll.png) -> Bukti endpoint update payroll berhasil diblokir dari serangan.
 ![alt text](image/csrf-04-performance.png)
+
+### 4. SQL/Database Injection in the application
+
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Reference No:** | WEB_VUL_03 |
+| **Risk Rating:** | High |
+| **Status:** | Mitigated | 
+| **Tools Used:** | Manual Testing (curl/browser), Django Shell |
+
+**Vulnerability Description:** SQL Injection (SQLi) terjadi ketika aplikasi web tidak menetralisir input pengguna dengan benar sebelum memasukkannya ke dalam perintah SQL (database query). Kerentanan ini memungkinkan penyerang untuk menyisipkan atau memanipulasi query yang dikirimkan oleh aplikasi ke database, sehingga perintah yang sebelumnya tidak direncanakan oleh pengembang sistem ikut tereksekusi.
+
+**Vulnerability Identified by / How It Was Discovered:** Manual Analysis & White-box Inspection
+
+**Vulnerable URLs / Target Endpoints:**
+
+* `http://127.0.0.1:8000/login/`
+* `http://127.0.0.1:8000/manage-account/` (search bar)
+* `http://127.0.0.1:8000/performance/` (list view)
+* `http://127.0.0.1:8000/update-payroll/<id>/`
+
+**Implications / Consequences of not Fixing the Issue:**
+
+Apabila kerentanan ini tidak dimitigasi, penyerang dapat mengeksploitasi celah ini untuk melakukan bypass pada mekanisme autentikasi, seperti masuk sebagai admin tanpa menggunakan password yang benar. Penyerang juga dapat melakukan ekstraksi data sensitif dari database, termasuk kredensial pengguna, hash password, data pribadi karyawan, dan informasi penggajian. Selain itu, pada tingkat yang lebih fatal, penyerang berpotensi melakukan modifikasi atau penghapusan data secara masif (seperti menghapus tabel), yang akan mengakibatkan hilangnya integritas dan ketersediaan data pada sistem secara keseluruhan.
+
+**Implemented Countermeasures:**
+Sistem pada aplikasi ini telah mengimplementasikan kontrol keamanan berikut:
+* Menggunakan ekstensif Django ORM (Object-Relational Mapping) untuk seluruh interaksi dengan database, yang secara otomatis menangani escaping karakter khusus sehingga memisahkan logika kode SQL dari data input pengguna.
+* Menerapkan parameterized queries secara internal oleh framework pada fungsi-fungsi dasar seperti `.filter()`, `authenticate()`, dan `.create()`, sehingga input pengguna selalu diperlakukan sebagai nilai parameter (literal string) dan bukan bagian dari struktur eksekusi SQL.
+* Menghindari penggunaan eksekusi raw query menggunakan `cursor.execute()` dengan teknik penggabungan string atau string formatting (seperti f-string) yang rentan terhadap injeksi.
+
+**References:** * https://owasp.org/www-project-top-ten/2017/A1_2017-Injection
+* https://cwe.mitre.org/data/definitions/89.html
+
+#### **Proof of Concept (PoC) & Test Execution:**
+
+**1. TC-SQLi-01 : Login Bypass via SQL Injection**
+* **Langkah Pengujian:** 
+1. Buka *browser* dan akses halaman login pada URL `http://127.0.0.1:8000/login/`.
+2. Masukkan *payload* yang memanipulasi logika SQL, yaitu `' OR '1'='1' --` pada kolom Username.
+3. Masukkan karakter sembarang pada kolom Password.
+4. Klik tombol Login untuk melakukan *submit form*.
+5. Lakukan analisis *white-box* dengan memeriksa file kode sumber `views.py` pada fungsi *login*.
+* **Hasil & Assertion:** *Payload* tidak dieksekusi sebagai perintah *database*. Aplikasi memprosesnya secara aman sebagai *string* literal dan menolak akses dengan pesan ("Username atau password salah"). Analisis kode menunjukkan proses login dibungkus lapisan parameterisasi ORM (`authenticate`).
+![alt text](image/sqli-01-pma.png)
+![alt text](image/sqli-03-pma.png)
+
+**2. TC-SQLi-02 : Data Extraction & Code Injection via Input Fields**
+* **Langkah Pengujian:** 
+1. Lakukan proses autentikasi dan akses halaman pengelolaan akun di `http://127.0.0.1:8000/manage-account/`.
+2. Sisipkan *payload* ekstraksi data metode UNION, yaitu `' UNION SELECT username, password, null FROM users --` pada *search bar*, lalu tekan Enter.
+3. Navigasikan *browser* ke halaman penilaian kinerja di `http://127.0.0.1:8000/performance/`.
+4. Masukkan *payload* injeksi HTML/Script berbahaya, yaitu `<h1>Hacked</h1><img src=x onerror=alert(1)>` ke dalam form input *feedback* lalu simpan.
+* **Hasil & Assertion:** *Payload* tidak dieksekusi dan tidak dirender sebagai kode aktif. Sistem menampilkannya secara murni sebagai teks biasa (plain text), membuktikan fungsi *escaping* dan parameterisasi ORM berjalan dengan baik.
+![alt text](image/sqli-02-pma.png)
+![alt text](image/sqli-02-performance.png)
+
+**3. TC-SQLi-03 : Parameterized Query Verification (Automated Unit Test)**
+* **Langkah Pengujian:** 
+1. Buka aplikasi Terminal atau Command Prompt pada *environment* lokal aplikasi.
+2. Eksekusi perintah spesifik berikut untuk menjalankan *unit test* otomatis: `python manage.py test performance.tests.PerformanceEvaluationTests.test_sqli_orm_whitebox_performance_views --verbosity=2`
+3. Analisis log keluaran (*output*) pada layar terminal.
+* **Hasil & Assertion:** Bukti eksekusi *unit test* tersedia dan menunjukkan seluruh pengujian berhasil dilewati (status `OK`). *Assertion* pada pengujian otomatis ini secara mutlak memvalidasi bahwa seluruh fungsi yang menerima input pengguna aman dari bahaya *code injection* maupun manipulasi SQL.
+![alt text](image/sqli-03-performance.png)
+
+**4. TC-SQLi-04 : Defense in Depth (Privilege Bypass Attempt)**
+* **Langkah Pengujian:** 
+1. Login menggunakan akun tingkat dasar (contoh: Employee).
+2. Paksa *browser* untuk mengakses secara langsung URL detail kinerja karyawan lain yang bukan merupakan wewenang dari akun tersebut.
+3. Perhatikan respons sistem terhadap permintaan akses tersebut.
+* **Hasil & Assertion:** Sistem melakukan pemblokiran absolut dan menampilkan peringatan 403 (Akses Ditolak) beserta pesan error berwarna merah.
+![alt text](image/sqli-04-performance.png)
 
 ### 5. Missing security headers
 
