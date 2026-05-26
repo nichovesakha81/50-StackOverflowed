@@ -2156,4 +2156,4 @@ CWE: CWE-829 (Inclusion of Functionality from Untrusted Control Sphere) dan CWE-
 ![alt text](image/zap.png)
 
 ## Video Demo dan Penjelasan
-ristek.link/TK4PKPL
+https://youtu.be/wpJsXf52-Oo?si=6bqvphw1XTFpMJ-Y
