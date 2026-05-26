@@ -1215,6 +1215,8 @@ git clone https://github.com/nichovesakha81/50-StackOverflowed.git
 13. Maka, sekarang anda sudah masuk ke dalam landing page aplikasi kami, yaitu halaman login
 ![alt text](image/login.png)
 
+Untuk melakukan testing pada modul/fitur absensi, Anda diharuskan menggunakan versi django yang compatible. Jika anda menggunakan python versi 3.12, anda dapat menggunakan package django yang terdapat di requirements.txt. Namun, jika python anda versi >=3.14, anda diharuskan menggunakan django versi >=5.2 (pip install "django>=5.2,6.0")
+
 Anda tidak dapat melakukan registrasi atau membuat akun sendiri karena seluruh akun hanya dapat dibuat oleh admin. Oleh karena itu, untuk penggunaan awal Anda dapat login menggunakan beberapa akun yang telah disediakan. Sistem memiliki total 5 role, yaitu admin, manager, HR, finance, dan employee. Seluruh akun menggunakan password default yang sama, yaitu password123.
 
 Berikut daftar username yang valid untuk login:
@@ -1687,14 +1689,151 @@ Dari tahapan tersebut, diperoleh hasil berikut:
 Berdasarkan hasil *automated scanning*, *manual enumeration*, dan *payload testing*, aplikasi Sistem HR & Payroll menunjukkan implementasi kontrol keamanan dasar yang cukup baik pada sebagian besar endpoint penting. Sistem berhasil menerapkan autentikasi berbasis session Django, pembatasan akses menggunakan *Role-Based Access Control* (RBAC), penggunaan Django ORM untuk mitigasi SQL Injection, dan proteksi CSRF pada request berbasis POST. Selain itu, mekanisme *auto-escaping* dan sanitasi input berhasil mencegah eksekusi payload *Cross-Site Scripting (XSS)* dan *Server-Side Template Injection (SSTI)* pada berbagai field input pengguna. Selama proses pengujian, tidak ditemukan indikasi *stack trace leakage*, *database error disclosure*, *raw SQL execution*, dan endpoint administratif yang dapat diakses tanpa autentikasi. 
 
 #### Tahap 4: Exploitation & Testing
-Meskipun hasil *enumeration* menunjukkan bahwa sebagian besar kontrol keamanan telah berjalan dengan baik, seluruh hasil tersebut tetap perlu diverifikasi lebih lanjut melalui tahap *Exploitation & Testing*. Pada tahap ini dilakukan proses eksploitasi dan pengujian terhadap potensi kerentanan yang sebelumnya telah diidentifikasi pada tahap *threat modeling*, *scanning*, dan *enumeration*. Pengujian dilakukan secara terkontrol dan etis dengan hanya menargetkan aplikasi Sistem HR & Payroll milik kelompok sendiri yang berjalan pada lingkungan lokal (*localhost*). Seluruh pengujian dirancang agar tidak merusak integritas data maupun mengganggu fungsi utama aplikasi secara permanen. Pengujian difokuskan pada empat kategori kerentanan utama, yaitu *SQL Injection*, *Code Injection*, *Cross-Site Request Forgery (CSRF)*, dan *Broken Authentication*. Berdasarkan hasil eksploitasi yang dilakukan, sebagian besar percobaan serangan berhasil diblokir oleh mekanisme keamanan yang telah diterapkan pada aplikasi. Pada pengujian *SQL/Database Injection*, dilakukan percobaan eksploitasi menggunakan berbagai payload seperti `' OR '1'='1' --` pada fitur login, pencarian data karyawan, payroll, dan performance evaluation. Namun, seluruh payload gagal memanipulasi database maupun menampilkan error SQL. Hal ini terjadi karena aplikasi menggunakan Django ORM dan *parameterized query* sehingga input pengguna diperlakukan sebagai data biasa, bukan sebagai bagian dari instruksi SQL yang dapat dieksekusi oleh database. Pada pengujian *Code Injection*, dilakukan penyisipan payload seperti `<script>alert('XSS')</script>`, `<iframe>`, `<img onerror=alert(1)>`, dan `{{7*7}}` pada field input seperti feedback performance, notes absensi, dan alasan cuti. Payload berhasil tersimpan sebagai teks biasa namun tidak dieksekusi oleh browser maupun template engine. Sistem secara otomatis melakukan *escaping* terhadap karakter berbahaya sehingga tag HTML berubah menjadi bentuk aman. Selain itu, beberapa field juga memiliki proses sanitasi tambahan di sisi backend sebelum data disimpan ke database.
+Meskipun hasil *scanning* dan *enumeration* menunjukkan bahwa sebagian besar kontrol keamanan telah berjalan dengan baik, seluruh hasil tersebut tetap perlu diverifikasi lebih lanjut melalui tahap Exploitation & Testing. Pada tahap ini, dilakukan proses eksploitasi secara terkontrol dan etis terhadap kerentanan yang berpotensi muncul. Pengujian hanya menargetkan aplikasi Sistem HR & Payroll kelompok sendiri yang berjalan pada lingkungan lokal (localhost), dan dirancang agar tidak merusak integritas data maupun mengganggu fungsi utama aplikasi.
 
-Pada pengujian *Cross-Site Request Forgery (CSRF)*, dilakukan simulasi pengiriman request POST tanpa token CSRF yang valid pada endpoint sensitif seperti generate payroll, approve leave, dan create performance evaluation. Seluruh request ditolak oleh server dengan respons *HTTP 403 Forbidden* dan pesan *"CSRF verification failed"*. Hal ini menunjukkan bahwa middleware CSRF Django berjalan dengan baik dan berhasil memverifikasi keaslian request sebelum perubahan data diproses oleh sistem. Sementara itu, pada pengujian *Broken Authentication*, dilakukan percobaan akses endpoint tanpa login, manipulasi role pengguna, dan *brute force attack* pada halaman login. Sistem secara otomatis mengarahkan pengguna anonim kembali ke halaman login menggunakan mekanisme `@login_required`. Selain itu, endpoint tertentu hanya dapat diakses oleh role yang sesuai melalui implementasi *Role-Based Access Control*. Percobaan *brute force* juga berhasil dibatasi menggunakan mekanisme *rate limiting* sehingga akun atau IP akan diblokir sementara setelah beberapa kali percobaan login gagal.
+Pengujian berfokus pada empat kategori ancaman utama, yaitu SQL/Database Injection, Code Injection, CSRF, dan Broken Authentication. Karena aplikasi telah mengimplementasikan praktik secure coding yang baik di seluruh fiturnya, seluruh percobaan eksploitasi secara aktual berhasil digagalkan oleh mekanisme pertahanan sistem.
+
+Pada pengujian SQL/Database Injection, eksploitasi dilakukan dengan mengirimkan payload manipulasi query seperti `' OR '1'='1' --` pada form login, serta payload `UNION SELECT` pada fitur pencarian Manage Account. Selain itu, payload destruktif seperti `'; DROP TABLE main_performanceevaluation; --` dicoba disisipkan pada form pembuatan evaluasi kinerja dan parameter catatan absensi. Seluruh serangan ini gagal dieksekusi karena aplikasi mendelegasikan seluruh interaksi database kepada abstraksi Object-Relational Mapping (ORM) bawaan Django. Mekanisme pemrosesan parameterized queries pada operasi `.filter()`, `.create()`, dan `.get()` memastikan bahwa karakter khusus SQL disanitasi dan diperlakukan murni sebagai nilai data (string literal), bukan instruksi eksekusi.
+
+Untuk Code Injection (XSS & SSTI), pengujian eksploitasi menargetkan berbagai input berbasis teks di seluruh modul, seperti feedback (Performance), reason (Cuti), notes (Absensi), serta full_name dan address (Manage Account). Payload yang digunakan meliputi tag `<script>`, injeksi HTML (`<h1>`, `<img>`), injeksi iframe, hingga Server-Side Template Injection (`{{ 7*7 }}`). Eksploitasi ini diblokir oleh dua lapis pertahanan utama. Pada fitur Performance, Cuti, dan Manage Account, mekanisme auto-escaping global dari Django secara otomatis mengonversi karakter berbahaya menjadi entitas HTML (seperti `<` menjadi `&lt;`) sebelum di-render ke output layar. Khusus pada fitur Absensi, diterapkan validasi tambahan di level model melalui fungsi `sanitize_text_input()` yang secara agresif melucuti dan menghapus tag `<script>` beserta seluruh kontennya sebelum data disimpan ke database.
+
+Eksploitasi Cross-Site Request Forgery (CSRF) dilakukan dengan mensimulasikan request modifikasi data yang berasal dari luar domain (cross-origin) atau menggunakan token yang palsu. Pengujian dilakukan secara masif pada operasi write (POST) seperti pembaruan draf payroll, pembuatan penilaian, pengajuan cuti, hapus user, hingga clock-in absensi. Serangan gagal secara absolut dan ditolak dengan status HTTP 403 Forbidden dan pesan "CSRF verification failed". Kegagalan eksploitasi ini merupakan hasil dari kehadiran `CsrfViewMiddleware` yang mewajibkan penyertaan tag `{% csrf_token %}`. Karena token kriptografis unik ini terikat erat pada sesi aktif pengguna, eksekusi paksa lintas-situs tidak dapat dilakukan akibat pembatasan Same-Origin Policy pada browser.
+
+Pada kategori Broken Authentication, eksploitasi difokuskan pada percobaan masuk tanpa izin dan penyalahgunaan hak akses (Broken Access Control / IDOR). Percobaan brute force pada form login dihentikan oleh mekanisme rate limiting yang memblokir IP setelah lima kali kegagalan. Pengambilalihan sesi (session hijacking) pasca-logout gagal karena session token dihancurkan secara permanen oleh server. Selain itu, upaya eksploitasi otorisasi, seperti pengguna anonim yang mencoba masuk atau seorang Karyawan yang mencoba melakukan aksi persetujuan gaji (approve payroll), menyetujui cuti, dan menilai kinerja karyawan lain, seluruhnya berhasil diblokir. Penggunaan dekorator `@login_required` serta validasi Role-Based Access Control (RBAC) pada controller memastikan prinsip Least Privilege berjalan dengan sangat ketat.
 
 #### Tahap 5: Reporting & Remediation
 Setelah seluruh proses pengujian selesai dilakukan, hasil penetration testing didokumentasikan ke dalam laporan keamanan. Laporan ini mencakup detail skenario pengujian, langkah pengujian yang dilakukan, bukti hasil testing, dan hasil verifikasi terhadap mekanisme keamanan yang telah diterapkan pada aplikasi. Pengujian dilakukan untuk memastikan bahwa sistem telah berhasil memitigasi berbagai potensi kerentanan keamanan dan mampu memberikan perlindungan terhadap serangan yang diuji. Pada tahap ini juga dijelaskan bagaimana mekanisme keamanan yang telah diimplementasikan bekerja dalam mencegah eksploitasi kerentanan, seperti proteksi terhadap brute force attack, invalidasi session setelah logout, pembatasan akses halaman terproteksi, validasi input, serta penggunaan CSRF token. Penjelasan detail terkait hasil testing dan mitigasi keamanan dijabarkan pada masing-masing kategori pengujian, yaitu Broken Authentication, SQL/Database Injection, Code Injection, dan CSRF.
 
-### 1. 
+### 1. Code Injection Prevention
+
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Reference No:** | WEB_VUL_01 |
+| **Risk Rating:** | High |
+| **Status:** | Mitigated | 
+| **Tools Used:** | Browser |
+
+**Vulnerability Description:** 
+
+Code Injection terjadi ketika aplikasi menerima dan memuat kembali teks input dari pengguna tanpa proses sanitasi (sanitization) atau perlindungan keluaran (output encoding). Hal ini membuka celah eksploitasi Cross-Site Scripting (XSS) dan Server-Side Template Injection (SSTI), yang memungkinkan eksekusi skrip jahat pada peramban klien atau template engine server.
+
+**Vulnerability Identified by / How It Was Discovered:** 
+
+Manual Analysis & Automated Analysis (Unit Test)
+
+**Vulnerable URLs / Target Endpoints:**
+
+* http://127.0.0.1:8000/performance/create/ (field feedback)
+* http://127.0.0.1:8000/absensi/clock-in/ (field notes)
+* http://127.0.0.1:8000/pengajuan-cuti/ (field reason)
+* http://127.0.0.1:8000/manage-account/ (field full_name, address)
+
+**Implications / Consequences of not Fixing the Issue:**
+
+Apabila kerentanan ini tidak ditangani, kerentanan Stored XSS dapat memungkinkan payload berbahaya tersimpan di database dan dijalankan secara otomatis saat data diakses oleh pengguna lain, seperti HR, Manager, maupun Admin. Dampaknya dapat berupa pencurian sesi pengguna, pengalihan halaman secara paksa, hingga manipulasi tampilan aplikasi. Selain itu, celah SSTI berpotensi memberikan akses terhadap informasi sensitif pada server, seperti konfigurasi aplikasi atau variabel lingkungan yang seharusnya tidak dapat diakses pengguna. Jika salah satu skenario tersebut berhasil dieksploitasi, penyerang dapat mengambil alih akun pengguna, mencuri data sensitif, dan melakukan aksi berbahaya lainnya yang dapat merusak reputasi perusahaan serta menimbulkan kerugian finansial.
+
+**Implemented Countermeasures:**
+Sistem pada aplikasi ini telah mengimplementasikan kontrol keamanan berikut:
+* Seluruh variabel data pada template mengikuti mekanisme auto-escaping bawaan Django, serta tidak menggunakan filter `|safe` untuk mencegah injeksi kode berbahaya.
+* Modul Absensi menggunakan validasi dan sanitasi input berbasis regex melalui fungsi `sanitize_text_input()` untuk menghapus tag berbahaya seperti `<script>`.
+* Data yang dikirim ke modul JavaScript diproses menggunakan filter `|escapejs` agar karakter khusus tidak dapat disalahgunakan dalam script.
+
+**References:**
+* https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+* https://owasp.org/Top10/2021/A03_2021-Injection/
+* https://cwe.mitre.org/data/definitions/116.html
+* https://cwe.mitre.org/data/definitions/20.html
+* https://cwe.mitre.org/data/definitions/94.html
+
+#### **Proof of Concept (PoC) & Test Execution:**
+
+**1. TC-CI-01: Script Tag Injection (Stored XSS / Reflected XSS)**
+
+CWE: CWE-79 (Improper Neutralization of Input During Web Page Generation / Cross-site Scripting)
+
+**Langkah Pengujian:**
+1. Membuka browser dan melakukan login menggunakan akun dengan hak akses untuk menilai kinerja (pada skenario ini menggunakan akun Admin Budi Santoso).
+2. Melakukan navigasi ke halaman form pembuatan penilaian kinerja (http://127.0.0.1:8000/performance/create/).
+3. Menambah penilaian karyawan dengan tombol '+ Buat Penilaian'.
+4. Pada kolom input Feedback, memasukkan payload XSS berikut: `<script>alert('XSS Performance')</script>`.
+5. Menyimpan form penilaian tersebut.
+6. Memeriksa hasil render pada halaman daftar penilaian. Sistem dinyatakan aman karena payload tidak dieksekusi oleh browser (tidak ada pop-up alert yang muncul), melainkan dirender secara aman sebagai teks biasa di dalam tabel berkat fungsi auto-escaping Django.
+![alt text](image/ci-01-performance.png)
+Gambar 1: Tampilan antarmuka daftar penilaian kinerja menunjukkan payload `<script>` dirender sebagai teks biasa.
+
+**Hasil:**  
+Browser tidak mengeksekusi skrip (tidak memunculkan pop-up alert). Teks berhasil tersimpan dan tampil secara harfiah pada tabel antarmuka. Hasil View Page Source menunjukkan respons HTML telah dikonversi secara eksplisit dari `<script>` menjadi entitas aman `&lt;script&gt;`.
+![alt text](image/pentest-ci-01.png)
+Gambar 2: Browser Developer Tools memverifikasi respons HTML telah di-escape menjadi entitas `<script>`.
+
+**Kesimpulan Serangan:**  
+MITIGATED. Serangan Stored XSS pada modul performance gagal. Karena aplikasi memanfaatkan mekanisme auto-escaping bawaan Django secara konsisten tanpa filter `|safe`, peramban klien memperlakukannya murni sebagai data tekstual pasif, bukan sebagai blok instruksi skrip aktif.
+
+**2. TC-CI-02 : HTML Injection via Input Field**
+
+CWE: CWE-79 (Improper Neutralization of Input During Web Page Generation / Cross-site Scripting)
+
+**Langkah Pengujian:** 
+1. Membuka browser dan melakukan login sebagai Manager (Sisca Kohl) untuk membuat penilaian.
+2. Pada form pembuatan penilaian (http://127.0.0.1:8000/performance/create/), menargetkan karyawan Budi Hartono dan memasukkan payload HTML ini pada kolom Feedback: `<h1>Hacked</h1><img src=x onerror=alert(1)>`.
+3. Menyimpan form penilaian tersebut lalu melakukan logout.
+4. Melakukan login kembali sebagai karyawan yang dinilai, yaitu Employee Budi Hartono.
+5. Membuka menu Performance untuk melihat "Riwayat Penilaian Kinerja Saya".
+6. Memeriksa baris penilaian dari Sisca Kohl. Sistem dinyatakan aman karena tag HTML `<h1>` tidak membuat teks menjadi tebal/besar, dan gambar yang rusak (`<img>`) tidak memicu peringatan Javascript. Sistem melakukan escaping sehingga tag HTML berubah menjadi entitas teks.
+![alt text](image/ci-02-performance.png)
+Gambar 3: Tampilan antarmuka daftar penilaian kinerja menunjukkan payload `<h1>` dan `<img>` dirender sebagai teks biasa.
+
+**Hasil:**  
+Browser tidak mengeksekusi tag HTML (tidak memunculkan pop-up alert). Teks berhasil tersimpan dan tampil secara harfiah pada tabel antarmuka. Hasil View Page Source menunjukkan respons HTML telah dikonversi secara eksplisit dari tag HTML menjadi entitas aman.
+![alt text](image/pentest-ci-02.png)
+Gambar 4: Browser Developer Tools memverifikasi respons HTML telah di-escape menjadi entitas `<h1>` dan `<img>`.
+
+**Kesimpulan Serangan:**  
+MITIGATED. Eksploitasi HTML Injection dinyatakan tidak aktif. Lapisan rendering Django secara otomatis melakukan pembersihan (sanitasi) keluaran dengan mengubah interpreter tag HTML menjadi string entitas teks biasa, memastikan tidak ada penyusupan elemen visual tak berizin dari luar ekosistem aplikasi.
+
+**3. TC-CI-03 : Template Injection (SSTI)**
+
+CWE: CWE-94 (Improper Control of Generation of Code / Code Injection)
+
+**Langkah Pengujian:**
+1. Melakukan login kembali sebagai Manager (Sisca Kohl) dan membuat penilaian baru.
+2. Menargetkan karyawan Finance Andi Wijaya dan memasukkan payload ekspresi template engine pada kolom Feedback: `{{ 7*7 }}`.
+3. Menyimpan form penilaian dan melakukan logout.
+4. Melakukan login menggunakan akun Finance Andi Wijaya dan membuka menu Performance miliknya.
+5. Memeriksa baris feedback yang baru saja dibuat. Sistem dinyatakan aman karena ekspresi matematika di dalam kurung kurawal ganda tidak dievaluasi oleh template engine Django menjadi angka "49", melainkan dicetak mentah secara harfiah sebagai `{{ 7*7 }}`.
+![alt text](image/ci-03-performance.png)
+Gambar 5: Tampilan antarmuka daftar penilaian kinerja menunjukkan payload `{{ 7*7 }}` dirender sebagai teks biasa.
+
+**Hasil:**  
+Server tidak memproses ekspresi matematika tersebut menjadi nilai "49". Teks tetap tercetak secara mentah di layar sebagai `{{ 7*7 }}`. Penelusuran dokumen source browser mengonfirmasi tidak ada kebocoran parameter sensitif server (seperti isi variabel `SECRET_KEY`).
+![alt text](image/pentest-ci-03.png)
+Gambar 6: Source code browser membuktikan teks dikembalikan utuh tanpa melalui kompilasi logika runtime.
+
+**Kesimpulan Serangan:**  
+MITIGATED. Eksploitasi Server-Side Template Injection (SSTI) gagal total. Arsitektur template engine Django memperlakukan variabel keluaran yang berasal dari masukan database murni sebagai string statis yang telah selesai dikompilasi sehingga mencegah interpretasi ulang ekspresi dinamis yang dikirimkan oleh penyerang.
+
+**4. TC-CI-04 : Iframe Injection**
+
+CWE: CWE-79 (Improper Neutralization of Input During Web Page Generation / Cross-site Scripting)
+
+**Langkah Pengujian:**
+1. Membuka browser dan melakukan login menggunakan akun Manager Dewi Susanti.
+2. Masuk ke halaman form pembuatan penilaian kinerja.
+3. Memilih bawahan yang akan dinilai (Siti Aisyah) dan mengisi periode (Q3 2025).
+4. Memasukkan payload injeksi iframe berikut ke dalam kolom Feedback: `<iframe src="javascript:alert('hr hacked')"></iframe>`.
+5. Menyimpan form penilaian tersebut.
+6. Memeriksa notifikasi dan baris data terbaru pada halaman rekapitulasi utama. Sistem dinyatakan aman karena browser tidak memunculkan kotak iframe maupun mengeksekusi skrip internalnya. Input dilucuti dan diubah bentuknya menjadi teks string biasa di antarmuka.
+![alt text](image/ci-04-performance.png)
+Gambar 7: Tampilan antarmuka daftar penilaian kinerja menunjukkan payload `<iframe>` dirender sebagai teks biasa.
+
+**Hasil:**  
+Browser tidak berhasil membuat atau menampilkan elemen iframe pada halaman. Akibatnya, kode JavaScript yang terdapat di dalam iframe tersebut tidak dapat dijalankan. Berdasarkan hasil pemeriksaan melalui View Page Source, tag `<iframe>` telah diubah menjadi bentuk teks aman (`&lt;iframe&gt;`) sehingga tidak lagi diproses sebagai elemen HTML aktif oleh browser.
+![alt text](image/pentest-ci-04.png)
+Gambar 8: Browser Developer Tools memverifikasi respons HTML telah di-escape menjadi entitas `<iframe>`.
+
+**Kesimpulan Serangan:**  
+MITIGATED. Serangan Iframe/Code Injection berhasil dimitigasi dengan baik. Tidak digunakannya filter berbahaya seperti `|safe` pada template memastikan seluruh input pengguna diproses melalui mekanisme escaping bawaan Django sebelum ditampilkan kembali ke halaman. Dengan demikian, tag atau skrip berbahaya tidak akan dirender sebagai kode HTML aktif, melainkan hanya ditampilkan sebagai teks biasa sehingga integritas tampilan dan keamanan data aplikasi tetap terjaga.
+
 ### 2. Broken Authentication in the application
 
 | Deskripsi | Keterangan |
@@ -1915,6 +2054,78 @@ Bukti Foto terkait TC-CSRF-03
 Bukti Foto terkait TC-CSRF-04j  
 ![alt text](image/csrf-04j-payroll.png) -> Bukti endpoint update payroll berhasil diblokir dari serangan.
 ![alt text](image/csrf-04-performance.png)
+
+### 4. SQL/Database Injection in the application
+
+| Deskripsi | Keterangan |
+| :--- | :--- |
+| **Reference No:** | WEB_VUL_03 |
+| **Risk Rating:** | High |
+| **Status:** | Mitigated | 
+| **Tools Used:** | Manual Testing (curl/browser), Django Shell |
+
+**Vulnerability Description:** SQL Injection (SQLi) terjadi ketika aplikasi web tidak menetralisir input pengguna dengan benar sebelum memasukkannya ke dalam perintah SQL (database query). Kerentanan ini memungkinkan penyerang untuk menyisipkan atau memanipulasi query yang dikirimkan oleh aplikasi ke database, sehingga perintah yang sebelumnya tidak direncanakan oleh pengembang sistem ikut tereksekusi.
+
+**Vulnerability Identified by / How It Was Discovered:** Manual Analysis & White-box Inspection
+
+**Vulnerable URLs / Target Endpoints:**
+
+* `http://127.0.0.1:8000/login/`
+* `http://127.0.0.1:8000/manage-account/` (search bar)
+* `http://127.0.0.1:8000/performance/` (list view)
+* `http://127.0.0.1:8000/update-payroll/<id>/`
+
+**Implications / Consequences of not Fixing the Issue:**
+
+Apabila kerentanan ini tidak dimitigasi, penyerang dapat mengeksploitasi celah ini untuk melakukan bypass pada mekanisme autentikasi, seperti masuk sebagai admin tanpa menggunakan password yang benar. Penyerang juga dapat melakukan ekstraksi data sensitif dari database, termasuk kredensial pengguna, hash password, data pribadi karyawan, dan informasi penggajian. Selain itu, pada tingkat yang lebih fatal, penyerang berpotensi melakukan modifikasi atau penghapusan data secara masif (seperti menghapus tabel), yang akan mengakibatkan hilangnya integritas dan ketersediaan data pada sistem secara keseluruhan.
+
+**Implemented Countermeasures:**
+Sistem pada aplikasi ini telah mengimplementasikan kontrol keamanan berikut:
+* Menggunakan ekstensif Django ORM (Object-Relational Mapping) untuk seluruh interaksi dengan database, yang secara otomatis menangani escaping karakter khusus sehingga memisahkan logika kode SQL dari data input pengguna.
+* Menerapkan parameterized queries secara internal oleh framework pada fungsi-fungsi dasar seperti `.filter()`, `authenticate()`, dan `.create()`, sehingga input pengguna selalu diperlakukan sebagai nilai parameter (literal string) dan bukan bagian dari struktur eksekusi SQL.
+* Menghindari penggunaan eksekusi raw query menggunakan `cursor.execute()` dengan teknik penggabungan string atau string formatting (seperti f-string) yang rentan terhadap injeksi.
+
+**References:** * https://owasp.org/www-project-top-ten/2017/A1_2017-Injection
+* https://cwe.mitre.org/data/definitions/89.html
+
+#### **Proof of Concept (PoC) & Test Execution:**
+
+**1. TC-SQLi-01 : Login Bypass via SQL Injection**
+* **Langkah Pengujian:** 
+1. Buka *browser* dan akses halaman login pada URL `http://127.0.0.1:8000/login/`.
+2. Masukkan *payload* yang memanipulasi logika SQL, yaitu `' OR '1'='1' --` pada kolom Username.
+3. Masukkan karakter sembarang pada kolom Password.
+4. Klik tombol Login untuk melakukan *submit form*.
+5. Lakukan analisis *white-box* dengan memeriksa file kode sumber `views.py` pada fungsi *login*.
+* **Hasil & Assertion:** *Payload* tidak dieksekusi sebagai perintah *database*. Aplikasi memprosesnya secara aman sebagai *string* literal dan menolak akses dengan pesan ("Username atau password salah"). Analisis kode menunjukkan proses login dibungkus lapisan parameterisasi ORM (`authenticate`).
+![alt text](image/sqli-01-pma.png)
+![alt text](image/sqli-03-pma.png)
+
+**2. TC-SQLi-02 : Data Extraction & Code Injection via Input Fields**
+* **Langkah Pengujian:** 
+1. Lakukan proses autentikasi dan akses halaman pengelolaan akun di `http://127.0.0.1:8000/manage-account/`.
+2. Sisipkan *payload* ekstraksi data metode UNION, yaitu `' UNION SELECT username, password, null FROM users --` pada *search bar*, lalu tekan Enter.
+3. Navigasikan *browser* ke halaman penilaian kinerja di `http://127.0.0.1:8000/performance/`.
+4. Masukkan *payload* injeksi HTML/Script berbahaya, yaitu `<h1>Hacked</h1><img src=x onerror=alert(1)>` ke dalam form input *feedback* lalu simpan.
+* **Hasil & Assertion:** *Payload* tidak dieksekusi dan tidak dirender sebagai kode aktif. Sistem menampilkannya secara murni sebagai teks biasa (plain text), membuktikan fungsi *escaping* dan parameterisasi ORM berjalan dengan baik.
+![alt text](image/sqli-02-pma.png)
+![alt text](image/sqli-02-performance.png)
+
+**3. TC-SQLi-03 : Parameterized Query Verification (Automated Unit Test)**
+* **Langkah Pengujian:** 
+1. Buka aplikasi Terminal atau Command Prompt pada *environment* lokal aplikasi.
+2. Eksekusi perintah spesifik berikut untuk menjalankan *unit test* otomatis: `python manage.py test performance.tests.PerformanceEvaluationTests.test_sqli_orm_whitebox_performance_views --verbosity=2`
+3. Analisis log keluaran (*output*) pada layar terminal.
+* **Hasil & Assertion:** Bukti eksekusi *unit test* tersedia dan menunjukkan seluruh pengujian berhasil dilewati (status `OK`). *Assertion* pada pengujian otomatis ini secara mutlak memvalidasi bahwa seluruh fungsi yang menerima input pengguna aman dari bahaya *code injection* maupun manipulasi SQL.
+![alt text](image/sqli-03-performance.png)
+
+**4. TC-SQLi-04 : Defense in Depth (Privilege Bypass Attempt)**
+* **Langkah Pengujian:** 
+1. Login menggunakan akun tingkat dasar (contoh: Employee).
+2. Paksa *browser* untuk mengakses secara langsung URL detail kinerja karyawan lain yang bukan merupakan wewenang dari akun tersebut.
+3. Perhatikan respons sistem terhadap permintaan akses tersebut.
+* **Hasil & Assertion:** Sistem melakukan pemblokiran absolut dan menampilkan peringatan 403 (Akses Ditolak) beserta pesan error berwarna merah.
+![alt text](image/sqli-04-performance.png)
 
 ### 5. Missing security headers
 
